@@ -153,7 +153,7 @@ public class ManagerMenuCategoryServiceImpl extends ServiceImpl<ManagerMenuCateg
                                 .eq(ManagerMenuCategory::getIsDeleted, 0)
                 );
             } finally {
-                TenantContextHolder.clear();
+                TenantContextHolder.clearIgnoreTenant();  // ← 只清忽略标记，不清租户ID
             }
         }
 

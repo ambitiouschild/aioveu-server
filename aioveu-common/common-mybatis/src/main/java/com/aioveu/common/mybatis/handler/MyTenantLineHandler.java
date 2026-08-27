@@ -62,6 +62,11 @@ public class MyTenantLineHandler implements TenantLineHandler {
         log.info("=== 【MyTenantLineHandler】JWT = 原件,MP = 只认原件, 只消费 TenantContextHolder，不解析 JWT ===");
         // ✅ 1. 登录期接口：直接返回 null（由 ignoreTable 控制）
 
+
+        System.out.println("Thread: " + Thread.currentThread().getName());
+        System.out.println("TenantContextHolder: " + TenantContextHolder.getTenantId());
+
+
         Long tenantId = TenantContextHolder.getTenantId();
         log.info("【MyTenantLineHandler】如果TenantContextHolder有租户id就赋值到租户上下文工具类: {}", tenantId);
         log.info("【MyTenantLineHandler】过滤器 → 解析Token → 设置租户上下文 → 后续所有组件都从上下文获取");

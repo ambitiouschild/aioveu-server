@@ -142,7 +142,7 @@ public class ManagerMenuHomeBannerServiceImpl extends ServiceImpl<ManagerMenuHom
                                         ManagerMenuHomeBanner::getRedirectUrl)
                 );
             } finally {
-                TenantContextHolder.clear();
+                TenantContextHolder.clearIgnoreTenant();  // ← 只清忽略标记，不清租户ID
             }
 
         }
