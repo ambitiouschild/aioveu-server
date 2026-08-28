@@ -197,11 +197,58 @@ public class OrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> impl
         *
         * */
         log.info("【Oms-Order】调用Mapper进行分页查询，返回业务对象分页");
-        Page<OrderBO> boPage = this.baseMapper.getOrderPage(
-                new Page<>(queryParams.getPageNum(), queryParams.getPageSize()),
-                queryParams);
+//        Page<OrderBO> boPage = this.baseMapper.getOrderPage(
+//                new Page<>(queryParams.getPageNum(), queryParams.getPageSize()),
+//                queryParams);
+
+        // 1. 构造分页
+        Page<OmsOrder> page = new Page<>(queryParams.getPageNum(), queryParams.getPageSize());
+
+        // 2. 构造查询条件
+        LambdaQueryWrapper<OmsOrder> wrapper = new LambdaQueryWrapper<>();
+
+        // ✅ 多状态（全部待处理）
+        if (queryParams.getStatuses() != null && !queryParams.getStatuses().isEmpty()) {
+            wrapper.in(OmsOrder::getStatus, queryParams.getStatuses());
+        }
+
+        // ✅ 单状态
+        else if (queryParams.getStatus() != null) {
+            wrapper.eq(OmsOrder::getStatus, queryParams.getStatus());
+        }
+
+        if (queryParams.getStartDate() != null) {
+            wrapper.ge(OmsOrder::getCreateTime, queryParams.getStartDate());
+        }
+
+        if (queryParams.getEndDate() != null) {
+            wrapper.le(OmsOrder::getCreateTime, queryParams.getEndDate());
+        }
+
+        // 排序
+        wrapper.orderByDesc(OmsOrder::getCreateTime);
+
+        // 3. 执行查询
+        Page<OmsOrder> orderPage = this.page(page, wrapper);
+        log.info("【Oms-Order】返回业务对象分页 orderPage:{}", orderPage);
+
+        // ========== 下面把 OmsOrder 转成 OrderBO ==========
+        Page<OrderBO> boPage = new Page<>();
+        boPage.setCurrent(orderPage.getCurrent());
+        boPage.setSize(orderPage.getSize());
+        boPage.setTotal(orderPage.getTotal());
 
         log.info("【Oms-Order】返回业务对象分页boPage:{}",boPage);
+
+        List<OrderBO> boList = orderPage.getRecords().stream().map(order -> {
+            OrderBO bo = new OrderBO();
+            BeanUtils.copyProperties(order, bo);
+            return bo;
+        }).collect(Collectors.toList());
+
+        boPage.setRecords(boList);
+
+        // ========== 后面的商品/物流/VO逻辑完全不动 ==========
 
         // 2. 如果订单不为空，查询商品
         if (!CollectionUtils.isEmpty(boPage.getRecords())) {

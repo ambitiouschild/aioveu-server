@@ -10,6 +10,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * @Description: TODO 订单分页查询对象
@@ -49,6 +50,9 @@ public class OrderPageQuery extends BasePageQuery {
     /** null = 全部 */
     private OrderStatusEnum status;
 
+    // ✅ 多个状态（全部待处理）
+    @Schema(description = "多个订单状态（全部待处理）")
+    private List<OrderStatusEnum> statuses;
 
     /*
         TODO    这是一个 Jackson 反序列化 的问题。错误信息显示：
