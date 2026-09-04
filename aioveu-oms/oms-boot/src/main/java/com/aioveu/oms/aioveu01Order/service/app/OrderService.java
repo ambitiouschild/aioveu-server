@@ -73,6 +73,14 @@ public interface OrderService extends IService<OmsOrder> {
      */
     IPage<OrderPageVO> getOrderPage(OrderPageQuery queryParams);
 
+    /**
+     * 订单分页列表
+     *
+     * @param queryParams 订单分页查询参数
+     * @return {@link OrderPageVO}
+     */
+    IPage<OrderPageVO> getUserOrderPage(OrderPageQuery queryParams);
+
 
     /**
      * 获取订单统计信息

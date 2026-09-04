@@ -10,6 +10,7 @@ import com.aioveu.common.core.enums.oms.LogisticsTypeEnum;
 import com.aioveu.common.core.enums.pay.*;
 import com.aioveu.common.core.exception.BusinessException;
 import com.aioveu.common.core.result.ResultCode;
+import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.common.security.resource.helper.JwtSecurityUtils;
 import com.aioveu.oms.aioveu01Order.model.entity.OmsOrder;
 import com.aioveu.oms.aioveu01Order.model.form.ShipOrderDTO;
@@ -31,6 +32,7 @@ import com.aioveu.pay.model.aioveuPayment.PaymentParamsVO;
 import com.aioveu.pay.model.aioveuPayment.request.PaymentRequestFEToOmsDTO;
 import com.aioveu.pay.model.aioveuPayment.request.PaymentRequestOmsToPayDTO;
 import com.aioveu.tenant.api.TenantFeignClient;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.nacos.common.utils.StringUtils;
 import com.alibaba.nacos.shaded.com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -182,9 +184,10 @@ public class OrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> impl
      */
     @Override
     public IPage<OrderPageVO> getOrderPage(OrderPageQuery queryParams) {
-
-        log.info("【Oms-Order】分页查询订单列表，查询参数：{}", queryParams);
-
+        // 添加日志查看接收到的参数
+        log.info("【订单分页】查询参数: {}", JSON.toJSONString(queryParams));
+        log.info("【订单分页】startTime: {}, endTime: {}",
+                queryParams.getStartDate(), queryParams.getEndDate());
 
         /*
          *   TODO   1.Java 日志里的 T：
@@ -206,6 +209,12 @@ public class OrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> impl
 
         // 2. 构造查询条件
         LambdaQueryWrapper<OmsOrder> wrapper = new LambdaQueryWrapper<>();
+
+
+        // 查询条件过滤
+        // ✅ 必带：userId + tenantId，防止越权
+
+
 
         // ✅ 多状态（全部待处理）
         if (queryParams.getStatuses() != null && !queryParams.getStatuses().isEmpty()) {
@@ -249,6 +258,103 @@ public class OrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> impl
         boPage.setRecords(boList);
 
         // ========== 后面的商品/物流/VO逻辑完全不动 ==========
+
+        // ========== 下面商品/物流/VO 逻辑跟你现有方法完全一样，可以抽公共方法 ==========
+        enrichOrderData(boPage);
+
+
+        Page<OrderPageVO> orderPageVO=  omsOrderConverter.toVoPageForApp(boPage);
+        log.info("将业务对象分页转换为前端展示的分页VO:{}",orderPageVO);
+        log.info("【Oms-Order】订单分页查询完成，共查询到{}条记录", orderPageVO.getTotal());
+
+
+        return orderPageVO;
+    }
+
+
+    /**
+     * 用户端订单分页查询（只查自己的）
+     */
+    @Override
+    public IPage<OrderPageVO> getUserOrderPage(OrderPageQuery queryParams) {
+
+        // 添加日志查看接收到的参数
+        log.info("【订单分页】用户端查询参数: {}", JSON.toJSONString(queryParams));
+        log.info("【订单分页】用户端startTime: {}, endTime: {}",
+                queryParams.getStartDate(), queryParams.getEndDate());
+
+        // ✅ 从 Security / JWT 上下文取 memberId（你项目里怎么取的就怎么写）
+        Long memberId = JwtSecurityUtils.getMemberId();
+
+        if (memberId == null) {
+            throw new BusinessException("用户未登录");
+        }
+        // ✅ 从 TenantContextHolder 取 tenantId
+        Long tenantId = TenantContextHolder.getTenantId();
+        // 1. 构造分页
+        Page<OmsOrder> page = new Page<>(queryParams.getPageNum(), queryParams.getPageSize());
+
+        // 2. 构造查询条件 —— 核心区别在这里
+        LambdaQueryWrapper<OmsOrder> wrapper = new LambdaQueryWrapper<>();
+
+        // ✅ 必带：userId + tenantId，防止越权
+        wrapper.eq(OmsOrder::getMemberId, memberId);
+        wrapper.eq(OmsOrder::getTenantId, tenantId);
+
+        // 多状态
+        if (queryParams.getStatuses() != null && !queryParams.getStatuses().isEmpty()) {
+            wrapper.in(OmsOrder::getStatus, queryParams.getStatuses());
+        }
+
+        // 单状态
+        else if (queryParams.getStatus() != null) {
+            wrapper.eq(OmsOrder::getStatus, queryParams.getStatus());
+        }
+
+        if (queryParams.getStartDate() != null) {
+            wrapper.ge(OmsOrder::getCreateTime, queryParams.getStartDate());
+        }
+
+        if (queryParams.getEndDate() != null) {
+            wrapper.le(OmsOrder::getCreateTime, queryParams.getEndDate());
+        }
+
+        // 用户端默认按创建时间倒序
+        wrapper.orderByDesc(OmsOrder::getCreateTime);
+
+        // 3. 执行查询
+        Page<OmsOrder> orderPage = this.page(page, wrapper);
+        log.info("【Oms-Order】用户端查询到 {} 条订单", orderPage.getTotal());
+
+        // ========== 转 BO ==========
+        Page<OrderBO> boPage = new Page<>();
+        boPage.setCurrent(orderPage.getCurrent());
+        boPage.setSize(orderPage.getSize());
+        boPage.setTotal(orderPage.getTotal());
+
+        List<OrderBO> boList = orderPage.getRecords().stream().map(order -> {
+            OrderBO bo = new OrderBO();
+            BeanUtils.copyProperties(order, bo);
+            return bo;
+        }).collect(Collectors.toList());
+
+        boPage.setRecords(boList);
+
+        // ========== 下面商品/物流/VO 逻辑跟你现有方法完全一样，可以抽公共方法 ==========
+        enrichOrderData(boPage);
+
+        Page<OrderPageVO> voPage = omsOrderConverter.toVoPageForApp(boPage);
+        log.info("【Oms-Order】用户端订单分页查询完成，共 {} 条", voPage.getTotal());
+
+        return voPage;
+
+    }
+
+
+    /**
+     * 批量填充订单的商品、物流、展示名（公共方法）
+     */
+    private void enrichOrderData(Page<OrderBO> boPage) {
 
         // 2. 如果订单不为空，查询商品
         if (!CollectionUtils.isEmpty(boPage.getRecords())) {
@@ -346,14 +452,8 @@ public class OrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> impl
             });
         }
 
-
-        Page<OrderPageVO> orderPageVO=  omsOrderConverter.toVoPageForApp(boPage);
-        log.info("将业务对象分页转换为前端展示的分页VO:{}",orderPageVO);
-        log.info("【Oms-Order】订单分页查询完成，共查询到{}条记录", orderPageVO.getTotal());
-
-
-        return orderPageVO;
     }
+
 
     /**
      *  TODO        订单确认 → 进入创建订单页面
