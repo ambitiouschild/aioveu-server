@@ -285,7 +285,7 @@ public class OrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> impl
 
         // ✅ 从 Security / JWT 上下文取 memberId（你项目里怎么取的就怎么写）
         Long memberId = JwtSecurityUtils.getMemberId();
-
+        log.info("【用户端订单分页】过滤信息：memberId: {}", memberId);
         if (memberId == null) {
             throw new BusinessException("用户未登录");
         }
