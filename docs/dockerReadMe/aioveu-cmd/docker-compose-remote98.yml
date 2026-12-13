@@ -114,10 +114,10 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       #如果你想要使用MySQL，那么需要配置以下环境变量（在standalone模式下也可以使用MySQL）
 
     volumes: # 挂载关键配置文件  你的Derby中保存了旧的认证配置，即使重建容器，只要挂载了data目录，这些配置就会保留。必须完全清理data目录才能重新开始
-      - /opt/aioveu-server/docker/nacos/datadir:/home/nacos/data  #删除挂载的./nacos/datadir目录（或者确保目录为空）非常重要。
-#      - /opt/aioveu-server/docker/nacos/conf/application.properties:/home/nacos/application.properties:ro #./nacos/conf目录中有正确的配置（如果之前没有配置，可以暂时不挂载，让Nacos使用默认配置启动）
-      - /opt/aioveu-server/docker/nacos/logs:/home/nacos/logs
-#      - /opt/aioveu-server/docker/nacos/wait-for-mysql.sh:/wait-for-mysql.sh  # 挂载等待脚本
+      - /opt/aioveu-server/nacos/datadir:/home/nacos/data  #删除挂载的./nacos/datadir目录（或者确保目录为空）非常重要。
+#      - /opt/aioveu-server/nacos/conf/application.properties:/home/nacos/application.properties:ro #./nacos/conf目录中有正确的配置（如果之前没有配置，可以暂时不挂载，让Nacos使用默认配置启动）
+      - /opt/aioveu-server/nacos/logs:/home/nacos/logs
+#      - /opt/aioveu-server/nacos/wait-for-mysql.sh:/wait-for-mysql.sh  # 挂载等待脚本
     ports:
       - 8848:8848  # HTTP 端口，用于控制台和 HTTP API
       - 9848:9848   # 新增：gRPC 端口，用于客户端通信
@@ -233,12 +233,12 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 
     volumes:
 #       挂载registry.conf，这样Seata会使用这个配置连接Nacos
-#      - /opt/aioveu-server/docker/seata/config/registry.conf:/seata-server/resources/registry.conf
-#      - /opt/aioveu-server/docker/seata/conf:/seata-server/resources  # 挂载自定义配置文件  # 挂载配置文件，其中包含registry.conf和file.conf
+#      - /opt/aioveu-server/seata/config/registry.conf:/seata-server/resources/registry.conf
+#      - /opt/aioveu-server/seata/conf:/seata-server/resources  # 挂载自定义配置文件  # 挂载配置文件，其中包含registry.conf和file.conf
       # 挂载MySQL驱动
 #      - ./lib/mysql-connector-j-8.0.33.jar:/seata-server/lib/mysql-connector-java.jar
 #       挂载日志目录
-      - /opt/aioveu-server/docker/seata/logs:/root/logs/seata
+      - /opt/aioveu-server/seata/logs:/root/logs/seata
     ports:
       - 8091:8091   # Seata服务端口  # 将宿主机的8092映射到容器的8091
       - 7091:7091  # Seata控制台端口（1.7.1版本开始有控制台）
@@ -278,8 +278,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     environment:
       - TZ=Asia/Shanghai
     volumes:
-      - /opt/aioveu-server/docker/redis/data:/data
-      - /opt/aioveu-server/docker/redis/config/redis.conf:/etc/redis/redis.conf
+      - /opt/aioveu-server/redis/data:/data
+      - /opt/aioveu-server/redis/config/redis.conf:/etc/redis/redis.conf
     ports:
       - 6380:6379
     networks:
@@ -317,8 +317,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #      - MINIO_ROOT_USER=minioadminlss
 #      - MINIO_ROOT_PASSWORD=minioadminlss
 #    volumes:
-#      - /opt/aioveu-server/docker/minio/data:/data
-#      - /opt/aioveu-server/docker/minio/config:/root/.minio
+#      - /opt/aioveu-server/minio/data:/data
+#      - /opt/aioveu-server/minio/config:/root/.minio
 #    networks:
 #      - aioveu-server
 

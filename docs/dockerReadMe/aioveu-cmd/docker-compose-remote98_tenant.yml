@@ -10,13 +10,12 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-mysql  # 容器名称，在同一个Docker网络中，其他容器可以通过这个名称访问
 #    restart: unless-stopped # 重启策略：除非手动停止容器，否则自动重启
     environment:
-      - TZ=Asia/Shanghai
-      - LANG= en_US.UTF-8
-      - MYSQL_ROOT_PASSWORD=775825 #设置 root 用户的密码
-    volumes:  #这是因为MySQL出于安全考虑，忽略全局可写的配置文件。 chmod 644 mysql/conf/my.cnf
-      - /opt/aioveu-tenant/docker/mysql/conf/my.cnf:/etc/mysql/conf.d/my.cnf # 挂载 my.cnf 文件到容器的指定路径  # 确保宿主机上的配置文件权限是644
-      - /opt/aioveu-tenant/docker/mysql/data:/var/lib/mysql # 持久化 MySQL 数据
-#      - /opt/aioveu-server/docker/sql/mysql8:/docker-entrypoint-initdb.d # 初始化 SQL 脚本目录
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: "775825" #设置 root 用户的密码
+    volumes:
+      - /opt/aioveu-tenant/mysql/conf/my.cnf:/etc/mysql/conf.d/my.cnf # 挂载 my.cnf 文件到容器的指定路径  # 确保宿主机上的配置文件权限是644
+      - /opt/aioveu-tenant/mysql/data:/var/lib/mysql # 持久化 MySQL 数据
+#      - /opt/aioveu-server/sql/mysql8:/docker-entrypoint-initdb.d # 初始化 SQL 脚本目录
     ports:
       - 3309:3306 # 暴露 3306 端口
     networks:
@@ -54,10 +53,10 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       # 认证配置
       #Nacos对认证配置有特殊处理逻辑。从日志可以看出，认证模块在配置文件解析之后才初始化，此时环境变量可能已经“错过”了替换时机。
       NACOS_AUTH_ENABLE: true   # 启动认证 # 确保这里是 true
-      NACOS_AUTH_TOKEN: 1AMyB1gaUTJpEmrykSwTafudw6xhcF+XpdP009HTTH4FlCCvB+yLGhZwNsfCOOmoUgWy3Rsq1yYqC/ydgeDcJg==
+      NACOS_AUTH_TOKEN: "1AMyB1gaUTJpEmrykSwTafudw6xhcF+XpdP009HTTH4FlCCvB+yLGhZwNsfCOOmoUgWy3Rsq1yYqC/ydgeDcJg=="
 
       NACOS_AUTH_IDENTITY_KEY: aioveu  #启用了认证（nacos.core.auth.enabled=true），但没有配置服务器身份标识
-      NACOS_AUTH_IDENTITY_VALUE: 775825 #注意：Nacos 2.x 使用的是 NACOS_AUTH_IDENTITY_*而不是 NACOS_AUTH_SERVER_IDENTITY_*
+      NACOS_AUTH_IDENTITY_VALUE: "775825" #注意：Nacos 2.x 使用的是 NACOS_AUTH_IDENTITY_*而不是 NACOS_AUTH_SERVER_IDENTITY_*
       # 可选：允许浏览器User-Agent绕过此检查，方便控制台访问
       NACOS_AUTH_ENABLE_USERAGENT_AUTH_WHITE: true
       # 安全配置
@@ -71,7 +70,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       MYSQL_SERVICE_DB_NAME: aioveu_nacos_config
       MYSQL_SERVICE_PORT: 3306
       MYSQL_SERVICE_USER: root
-      MYSQL_SERVICE_PASSWORD: 775825
+      MYSQL_SERVICE_PASSWORD: "775825"
       MYSQL_SERVICE_DB_PARAM: "characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true"
 
 
@@ -114,10 +113,10 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       #如果你想要使用MySQL，那么需要配置以下环境变量（在standalone模式下也可以使用MySQL）
 
     volumes: # 挂载关键配置文件  你的Derby中保存了旧的认证配置，即使重建容器，只要挂载了data目录，这些配置就会保留。必须完全清理data目录才能重新开始
-      - /opt/aioveu-tenant/docker/nacos/datadir:/home/nacos/data  #删除挂载的./nacos/datadir目录（或者确保目录为空）非常重要。
-#      - /opt/aioveu-server/docker/nacos/conf/application.properties:/home/nacos/application.properties:ro #./nacos/conf目录中有正确的配置（如果之前没有配置，可以暂时不挂载，让Nacos使用默认配置启动）
-      - /opt/aioveu-tenant/docker/nacos/logs:/home/nacos/logs
-#      - /opt/aioveu-server/docker/nacos/wait-for-mysql.sh:/wait-for-mysql.sh  # 挂载等待脚本
+      - /opt/aioveu-tenant/nacos/datadir:/home/nacos/data  #删除挂载的./nacos/datadir目录（或者确保目录为空）非常重要。
+#      - /opt/aioveu-server/nacos/conf/application.properties:/home/nacos/application.properties:ro #./nacos/conf目录中有正确的配置（如果之前没有配置，可以暂时不挂载，让Nacos使用默认配置启动）
+      - /opt/aioveu-tenant/nacos/logs:/home/nacos/logs
+#      - /opt/aioveu-server/nacos/wait-for-mysql.sh:/wait-for-mysql.sh  # 挂载等待脚本
     ports:
       - 8849:8848  # HTTP 端口，用于控制台和 HTTP API
       - 9849:9848   # 新增：gRPC 端口，用于客户端通信
@@ -130,7 +129,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       # 或 测试2：使用健康检查API端点（如果可用）
 #       test: [ "CMD", "curl", "-f", "http://localhost:8848/nacos/actuator/health" ]
       # 使用TCP端口检查，不依赖HTTP状态和认证，最可靠
-      test: [ "CMD", "nc", "-z", "localhost", "8849" ]
+      test: [ "CMD", "nc", "-z", "localhost", "8848" ]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -233,12 +232,12 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 
     volumes:
 #       挂载registry.conf，这样Seata会使用这个配置连接Nacos
-#      - /opt/aioveu-server/docker/seata/config/registry.conf:/seata-server/resources/registry.conf
-#      - /opt/aioveu-server/docker/seata/conf:/seata-server/resources  # 挂载自定义配置文件  # 挂载配置文件，其中包含registry.conf和file.conf
+#      - /opt/aioveu-server/seata/config/registry.conf:/seata-server/resources/registry.conf
+#      - /opt/aioveu-server/seata/conf:/seata-server/resources  # 挂载自定义配置文件  # 挂载配置文件，其中包含registry.conf和file.conf
       # 挂载MySQL驱动
 #      - ./lib/mysql-connector-j-8.0.33.jar:/seata-server/lib/mysql-connector-java.jar
 #       挂载日志目录
-      - /opt/aioveu-tenant/docker/seata/logs:/root/logs/seata
+      - /opt/aioveu-tenant/seata/logs:/root/logs/seata
     ports:
       - 8092:8091   # Seata服务端口  # 将宿主机的8092映射到容器的8091
       - 7092:7091  # Seata控制台端口（1.7.1版本开始有控制台）
@@ -278,8 +277,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     environment:
       - TZ=Asia/Shanghai
     volumes:
-      - /opt/aioveu-tenant/docker/redis/data:/data
-      - /opt/aioveu-tenant/docker/redis/config/redis.conf:/etc/redis/redis.conf
+      - /opt/aioveu-tenant/redis/data:/data
+      - /opt/aioveu-tenant/redis/config/redis.conf:/etc/redis/redis.conf
     ports:
       - 6381:6379
     networks:
