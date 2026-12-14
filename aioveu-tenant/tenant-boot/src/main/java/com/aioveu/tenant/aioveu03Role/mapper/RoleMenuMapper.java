@@ -53,7 +53,7 @@ public interface RoleMenuMapper extends BaseMapper<RoleMenu> {
         ✅ 认证链路 = 多条件 = Map 更合适
     * */
     List<String> listRolePermsWithTenantId(
-            @Param("params") Map<String, Object> params
+            @Param("roleCodes") List<String> roleCodes
     );
 
 
@@ -71,7 +71,9 @@ public interface RoleMenuMapper extends BaseMapper<RoleMenu> {
     @InterceptorIgnore(tenantLine = "true")
     @MapKey("roleCode")
     Map<String, Set<String>> listRolePermsGroupByRoleWithTenantId(
-            @Param("params") Map<String, Object> params
+            @Param("roleCodes") List<String> roleCodes,
+            @Param("tenantId") Long tenantId,
+            @Param("buttonType") String buttonType
     );
 
 

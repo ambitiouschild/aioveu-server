@@ -81,7 +81,7 @@ tenantId 来自方法参数，不依赖 ThreadLocal / MP
 
             <!-- ✅ 角色编码  ✅ XML 用最稳妥的写法（IDEA 不报红）-->
             AND t3.code IN
-            <foreach collection="params"
+            <foreach collection="roleCodes"
                      item="role"
                      index="key"
                      separator=","
@@ -140,7 +140,7 @@ tenantId 来自方法参数，不依赖 ThreadLocal / MP
 
             <!-- 角色  params.roleCodes 现在的写法属于“防御性写法”，可以保留-->
             AND t3.code IN
-            <foreach collection="params"
+            <foreach collection="roleCodes"
                      item="role"
                      index="key"
                      separator=","

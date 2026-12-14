@@ -17,8 +17,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * @ClassName: RoleMenuServiceImpl
@@ -300,7 +307,11 @@ public class RoleMenuServiceImpl extends ServiceImpl<RoleMenuMapper, RoleMenu> i
 
             // 1️按角色分组权限（假设你能从 DB 拿到 roleCode）
             Map<String, Set<String>> rolePermMap =
-                    this.baseMapper.listRolePermsGroupByRoleWithTenantId(params);
+                    this.baseMapper.listRolePermsGroupByRoleWithTenantId(
+                            missingRoles,    // List<String> roleCodes
+                            tenantId,        // Long tenantId
+                            MenuTypeEnum.BUTTON.getValue()  // String buttonType
+                    );
 
             for (String roleCode : missingRoles) {
                 Set<String> rolePerms = rolePermMap.getOrDefault(roleCode, Collections.emptySet());
