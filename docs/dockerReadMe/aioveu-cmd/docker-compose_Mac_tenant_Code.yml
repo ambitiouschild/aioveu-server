@@ -17,7 +17,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - /Users/ambitiouschild/Coding/GitHub/docker/aioveu-tenant/mysql/data:/var/lib/mysql # 持久化 MySQL 数据
 #      - /Users/ambitiouschild/Coding/GitHub/docker/aioveu-server/sql/mysql8:/docker-entrypoint-initdb.d # 初始化 SQL 脚本目录
     ports:
-      - 3309:3306 # 暴露 3306 端口
+      - 3306:3306 # 暴露 3306 端口
     networks:
       - aioveu-tenant-onmacnet # 加入 "aioveu-tenant-onmacnet" 网络
     healthcheck: # 可以添加健康检查
@@ -118,8 +118,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - /Users/ambitiouschild/Coding/GitHub/docker/aioveu-tenant/nacos/logs:/home/nacos/logs
 #      - /Users/ambitiouschild/Coding/GitHub/docker/aioveu-server/nacos/wait-for-mysql.sh:/wait-for-mysql.sh  # 挂载等待脚本
     ports:
-      - 8849:8848  # HTTP 端口，用于控制台和 HTTP API
-      - 9849:9848   # 新增：gRPC 端口，用于客户端通信
+      - 8848:8848  # HTTP 端口，用于控制台和 HTTP API
+      - 9848:9848   # 新增：gRPC 端口，用于客户端通信
     networks:
       - aioveu-tenant-onmacnet # 加入 "aioveu-tenant-onmacnet" 网络
     healthcheck:
@@ -239,8 +239,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #       挂载日志目录
       - /Users/ambitiouschild/Coding/GitHub/docker/aioveu-tenant/seata/logs:/root/logs/seata
     ports:
-      - 8092:8091   # Seata服务端口  # 将宿主机的8092映射到容器的8091
-      - 7092:7091  # Seata控制台端口（1.7.1版本开始有控制台）
+      - 8091:8091   # Seata服务端口  # 将宿主机的8092映射到容器的8091
+      - 7091:7091  # Seata控制台端口（1.7.1版本开始有控制台）
     networks:
       - aioveu-tenant-onmacnet
     depends_on:
@@ -280,7 +280,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - /Users/ambitiouschild/Coding/GitHub/docker/aioveu-tenant/redis/data:/data
       - /Users/ambitiouschild/Coding/GitHub/docker/aioveu-tenant/redis/config/redis.conf:/etc/redis/redis.conf
     ports:
-      - 6381:6379
+      - 6379:6379
     networks:
       - aioveu-tenant-onmacnet
 
@@ -331,8 +331,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - RABBITMQ_DEFAULT_USER=adminlss
       - RABBITMQ_DEFAULT_PASS=adminlss
     ports:
-      - 5673:5672
-      - 15673:15672
+      - 5672:5672
+      - 15672:15672
     networks:
       - aioveu-tenant-onmacnet # 加入 "onmacnet" 网络
 
