@@ -58,3 +58,6 @@ CREATE DATABASE IF NOT EXISTS aioveu_pay DEFAULT CHARACTER SET utf8mb4 DEFAULT C
 -- 退款数据库
 -- ----------------------------
 CREATE DATABASE IF NOT EXISTS aioveu_refund DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_general_ci;
+
+
+CREATE DATABASE IF NOT EXISTS aioveu_tenant DEFAULT CHARACTER SET utf8mb4 DEFAULT COLLATE utf8mb4_general_ci;
