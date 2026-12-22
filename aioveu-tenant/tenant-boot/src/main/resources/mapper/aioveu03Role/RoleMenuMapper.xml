@@ -4,18 +4,13 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.aioveu.tenant.aioveu03Role.mapper.RoleMenuMapper">
 
-    <!-- 获取角色拥有的菜单ID集合 -->
     <select id="listMenuIdsByRoleId" resultType="java.lang.Long">
-        SELECT
-            rm.menu_id
-        FROM
-            sys_role_menu rm
-                INNER JOIN sys_menu m ON rm.menu_id = m.id
-        WHERE
-            rm.role_id = #{roleId}
+        SELECT rm.menu_id
+        FROM sys_role_menu rm
+        INNER JOIN sys_menu m ON rm.menu_id = m.id
+        WHERE rm.role_id = #{roleId}
     </select>
 
-    <!-- 权限和拥有权限的角色的映射 -->
     <resultMap id="PremRolesMap" type="com.aioveu.tenant.aioveu03Role.model.bo.RolePermsBO">
         <id property="tenantId" column="tenant_id"/>
         <id property="roleCode" column="role_code"/>
@@ -24,143 +19,81 @@
         </collection>
     </resultMap>
 
-    <!-- 获取权限和拥有权限的角色列表 -->
     <select id="getRolePermsList" resultMap="PremRolesMap">
-        SELECT
-            t2.tenant_id,
-            t2.`code` role_code,
-            t3.perm
-        FROM
-            `sys_role_menu` t1
-                INNER JOIN sys_role t2 ON t1.role_id = t2.id AND t2.is_deleted = 0 AND t2.`status` = 1
-                INNER JOIN sys_menu t3 ON t1.menu_id = t3.id
-        WHERE
-            t3.type = '${@com.aioveu.tenant.aioveu04Menu.enums.MenuTypeEnum@BUTTON.getValue()}'
-            <if test="roleCode!=null and roleCode.trim() neq ''">
-                AND t2.`code` = #{roleCode}
-            </if>
+        SELECT t2.tenant_id, t2.`code` role_code, t3.perm
+        FROM `sys_role_menu` t1
+        INNER JOIN sys_role t2 ON t1.role_id = t2.id AND t2.is_deleted = 0 AND t2.`status` = 1
+        INNER JOIN sys_menu t3 ON t1.menu_id = t3.id
+        WHERE t3.type = '${@com.aioveu.tenant.aioveu04Menu.enums.MenuTypeEnum@BUTTON.getValue()}'
+        <if test="roleCode!=null and roleCode.trim() neq ''">
+            AND t2.`code` = #{roleCode}
+        </if>
     </select>
 
-    <!-- 获取角色拥有的权限列表 -->
     <select id="listRolePerms" resultType="java.lang.String">
-        SELECT
-            DISTINCT t2.perm
-        FROM
-            sys_role_menu t1
-                INNER JOIN sys_menu t2 ON t2.id = t1.menu_id
-                INNER JOIN sys_role t3 ON t3.id = t1.role_id
-        WHERE
-            t2.type = '${@com.aioveu.tenant.aioveu04Menu.enums.MenuTypeEnum@BUTTON.getValue()}'
-            AND t2.perm IS NOT NULL
-            AND t3.CODE IN
-            <foreach collection="roleCodes" item="role" separator="," open="(" close=")">
-                #{role}
-            </foreach>
-    </select>
-
-    <!--
-认证链路专用 Mapper
-tenantId 来自方法参数，不依赖 ThreadLocal / MP
-禁止使用 ${} 枚举
-禁止在认证接口中依赖租户上下文
--->
-
-    <!-- 获取角色拥有的权限列表 -->
-    <select id="listRolePermsWithTenantId" resultType="java.lang.String">
-        SELECT
-        DISTINCT t2.perm
-        FROM
-        sys_role_menu t1
+        SELECT DISTINCT t2.perm
+        FROM sys_role_menu t1
         INNER JOIN sys_menu t2 ON t2.id = t1.menu_id
         INNER JOIN sys_role t3 ON t3.id = t1.role_id
-
-        <where>
-            <!-- ✅ 按钮权限 -->
-            AND t2.type = #{params.buttonType}
-            AND t2.perm IS NOT NULL
-
-            <!-- ✅ 角色编码  ✅ XML 用最稳妥的写法（IDEA 不报红）-->
-            AND t3.code IN
-            <foreach collection="roleCodes"
-                     item="role"
-                     index="key"
-                     separator=","
-                     open="("
-                     close=")">
-                #{role}
-            </foreach>
-
-            <!-- ✅ 租户隔离（核心） -->
-            AND t1.tenant_id = #{params.tenantId}
-            AND t2.tenant_id = #{params.tenantId}
-            AND t3.tenant_id = #{params.tenantId}
-
-            <!-- ✅ 逻辑删除 -->
-            AND t1.is_deleted = 0
-            AND t2.is_deleted = 0
-            AND t3.is_deleted = 0
-        </where>
-
-
+        WHERE t2.type = '${@com.aioveu.tenant.aioveu04Menu.enums.MenuTypeEnum@BUTTON.getValue()}'
+          AND t2.perm IS NOT NULL
+          AND t3.CODE IN
+          <foreach collection="roleCodes" item="role" separator="," open="(" close=")">
+              #{role}
+          </foreach>
     </select>
 
-    <!--
-    认证链路专用 Mapper
-    tenantId 来自方法参数，不依赖 ThreadLocal / MP
-    禁止使用 ${} 枚举
-    禁止在认证接口中依赖租户上下文
--->
-
-   <!--  ✅ 明确标注: 认证链路专用 -->
-    <resultMap id="RolePermMap" type="com.aioveu.tenant.aioveu03Role.model.bo.RolePermMapBO">
-        <id property="roleCode" column="roleCode"/>
-        <collection property="perms"
-                    ofType="java.lang.String"
-                    javaType="java.util.HashSet">
-            <result column="perm"/>
-        </collection>
-    </resultMap>
-
-
-
-
-    <select id="listRolePermsGroupByRoleWithTenantId"
-            resultMap="RolePermMap">
-
-        SELECT DISTINCT
-        t3.code AS roleCode,
-        t2.perm AS perm
+    <!-- ✅ 已去掉 params. 前缀，直接用 @Param 的名字 -->
+    <select id="listRolePermsWithTenantId" resultType="java.lang.String">
+        SELECT DISTINCT t2.perm
         FROM sys_role_menu t1
         INNER JOIN sys_menu t2 ON t2.id = t1.menu_id
         INNER JOIN sys_role t3 ON t3.id = t1.role_id
         <where>
-            <!-- 按钮权限 -->
-            AND t2.type = #{params.buttonType}
+            AND t2.type = #{buttonType}
             AND t2.perm IS NOT NULL
-
-            <!-- 角色  params.roleCodes 现在的写法属于“防御性写法”，可以保留-->
             AND t3.code IN
-            <foreach collection="roleCodes"
-                     item="role"
-                     index="key"
-                     separator=","
-                     open="("
-                     close=")">
+            <foreach collection="roleCodes" item="role" separator="," open="(" close=")">
                 #{role}
             </foreach>
-
-            <!-- ✅ 租户隔离（认证接口 = 参数驱动） -->
-            AND t1.tenant_id = #{params.tenantId}
-            AND t2.tenant_id = #{params.tenantId}
-            AND t3.tenant_id = #{params.tenantId}
-
-            <!-- 逻辑删除 -->
+            AND t1.tenant_id = #{tenantId}
+            AND t2.tenant_id = #{tenantId}
+            AND t3.tenant_id = #{tenantId}
             AND t1.is_deleted = 0
             AND t2.is_deleted = 0
             AND t3.is_deleted = 0
         </where>
     </select>
 
+    <resultMap id="RolePermMap" type="com.aioveu.tenant.aioveu03Role.model.bo.RolePermMapBO">
+        <id property="roleCode" column="roleCode"/>
+        <collection property="perms" ofType="java.lang.String" javaType="java.util.HashSet">
+            <result column="perm"/>
+        </collection>
+    </resultMap>
 
+    <!-- ✅ 认证链路专用：参数名与接口 @Param 完全一致 -->
+    <select id="listRolePermsGroupByRoleWithTenantId" resultMap="RolePermMap">
+        SELECT DISTINCT
+            t3.code AS roleCode,
+            t2.perm AS perm
+        FROM sys_role_menu t1
+        INNER JOIN sys_menu t2 ON t2.id = t1.menu_id
+        INNER JOIN sys_role t3 ON t3.id = t1.role_id
+        <where>
+            AND t2.type = #{buttonType}
+            AND t2.perm IS NOT NULL
+            AND t3.code IN
+            <foreach collection="roleCodes" item="role" separator="," open="(" close=")">
+                #{role}
+            </foreach>
+            AND t1.tenant_id = #{tenantId}
+            AND t2.tenant_id = #{tenantId}
+            AND t3.tenant_id = #{tenantId}
+            AND t1.is_deleted = 0
+            AND t2.is_deleted = 0
+            AND t3.is_deleted = 0
+        </where>
+    </select>
 
 </mapper>
