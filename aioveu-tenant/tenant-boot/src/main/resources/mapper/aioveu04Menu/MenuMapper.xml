@@ -43,6 +43,7 @@
     </select>
 
     <!-- 获取路由列表（角色菜单 ∩ 租户可用菜单） -->
+    <!-- 获取路由列表（角色菜单 ∩ 租户可用菜单；平台菜单 scope=1 不受租户分配表约束） -->
     <select id="getMenusByRoleCodesAndTenant" resultType="com.aioveu.tenant.aioveu04Menu.model.entity.Menu">
         SELECT
             DISTINCT t1.id,
@@ -63,9 +64,10 @@
             sys_menu t1
                 INNER JOIN sys_role_menu t2 ON t1.id = t2.menu_id AND t2.tenant_id = #{roleTenantId}
                 INNER JOIN sys_role t3 ON t2.role_id = t3.id AND t3.tenant_id = #{roleTenantId} AND t3.status = 1 AND t3.is_deleted = 0
-                INNER JOIN sys_tenant_menu t4 ON t4.menu_id = t1.id AND t4.tenant_id = #{tenantId}
+                LEFT JOIN sys_tenant_menu t4 ON t4.menu_id = t1.id AND t4.tenant_id = #{tenantId}
         WHERE
             t1.type != '${@com.aioveu.tenant.aioveu04Menu.enums.MenuTypeEnum@BUTTON.getValue()}'
+            AND (t1.scope = 1 OR t4.menu_id IS NOT NULL)
             <choose>
                 <when test="roleCodes != null and roleCodes.size() > 0">
                     AND t3.code IN
