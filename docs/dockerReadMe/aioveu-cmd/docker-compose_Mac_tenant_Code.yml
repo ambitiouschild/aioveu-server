@@ -163,7 +163,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       # 确保使用宿主机可访问的IP  当Seata注册到Nacos时，注册的IP地址决定微服务的连接方式  #强制指定注册IP
       # 关键1：注册到Nacos的IP（微服务可访问的地址）
       #更改seata注册配置顺序
-      SEATA_IP: 127.0.0.1  # 替换为你的宿主机IP  ,注意顺序，要先把id改为宿主机，顺序很重要  宿主机公网IP或内网可达IP   直接连接宿主机IP
+      SEATA_IP: 192.168.1.127  # 替换为你的宿主机IP  ,注意顺序，要先把id改为宿主机，顺序很重要  宿主机公网IP或内网可达IP   直接连接宿主机IP
       SEATA_PORT: 8091
 #      SEATA_REGISTRY_NACOS_NAMESPACE: public  # 确保命名空间匹配
 
@@ -193,7 +193,9 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 
      #我们需要让Seata在注册到Nacos时，使用一个容器外微服务能够访问到的地址（即宿主机的地址+映射的端口）。
      #同时，确保宿主机上的微服务能够访问到Nacos服务（因为Nacos也在容器内，所以同样需要暴露端口到宿主机）。
-
+      # ✅ 关键：指定注册到 Nacos 的 IP（宿主机可达）
+#      SEATA_REGISTRY_NACOS_IP: 127.0.0.1
+#      SEATA_REGISTRY_NACOS_PORT: 8091
       # Nacos 注册中心配置
       SEATA_REGISTRY_TYPE: nacos   # 注意这里改为SEATA_REGISTRY_TYPE（注册类型）
       #把 Seata Server 的注册名改为 pms 查找的名字，是最简单直接的解决方案！
