@@ -73,9 +73,6 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       MYSQL_SERVICE_PASSWORD: "775825"
       MYSQL_SERVICE_DB_PARAM: "characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true"
 
-
-
-
        # 添加关键环境变量
        # 解决 db.num is null # 错误：值被引号包裹，会导致值变成字符串 ""1""
       JVM_XMS: 512m #-Xms 512m 中空格导致 JVM 无法识别 Xms2g -Xmx2g 对于开发环境过大
@@ -122,18 +119,24 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - 9848:9848   # 新增：gRPC 端口，用于客户端通信
     networks:
       - aioveu-tenant-onmacnet # 加入 "aioveu-tenant-onmacnet" 网络
-    healthcheck:
+#    healthcheck:
       # 测试1：访问控制台根路径（需认证，返回200即表示Web服务就绪）
       #注意，在容器内部进行健康检查时，应使用 localhost或 127.0.0.1，而不是服务名 nacos。
 #      test: [ "CMD", "curl", "-f", "-u", "nacos:nacos", "http://localhost:8848/nacos/" ]
       # 或 测试2：使用健康检查API端点（如果可用）
 #       test: [ "CMD", "curl", "-f", "http://localhost:8848/nacos/actuator/health" ]
       # 使用TCP端口检查，不依赖HTTP状态和认证，最可靠
-      test: [ "CMD", "nc", "-z", "localhost", "8848" ]
+#      test: [ "CMD", "nc", "-z", "localhost", "8848" ]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 5
+#      start_period: 60s # 容器启动后给予60秒的初始化时间，期间检查失败不计入重试
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8848/nacos/actuator/health" ]
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 60s # 容器启动后给予60秒的初始化时间，期间检查失败不计入重试
+      start_period: 90s     # slim 启动慢，给足时间
     depends_on:
       mysql:
         condition: service_healthy # 保证 MySQL 服务先启动
@@ -160,8 +163,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       # 确保使用宿主机可访问的IP  当Seata注册到Nacos时，注册的IP地址决定微服务的连接方式  #强制指定注册IP
       # 关键1：注册到Nacos的IP（微服务可访问的地址）
       #更改seata注册配置顺序
-#      SEATA_IP: 192.168.1.5  # 替换为你的宿主机IP  ,注意顺序，要先把id改为宿主机，顺序很重要  宿主机公网IP或内网可达IP   直接连接宿主机IP
-#      SEATA_PORT: 8091
+      SEATA_IP: 127.0.0.1  # 替换为你的宿主机IP  ,注意顺序，要先把id改为宿主机，顺序很重要  宿主机公网IP或内网可达IP   直接连接宿主机IP
+      SEATA_PORT: 8091
 #      SEATA_REGISTRY_NACOS_NAMESPACE: public  # 确保命名空间匹配
 
 
