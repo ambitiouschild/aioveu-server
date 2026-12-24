@@ -1,23 +1,31 @@
 package com.aioveu.ums.aioveu01Member.controller.app;
 
 
-import com.aioveu.common.security.resource.helper.JwtSecurityUtils;
-import com.aioveu.ums.dto.MemberRegisterForm;
-import com.aioveu.ums.dto.MemberRegisterDTO;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.aioveu.common.core.result.Result;
+import com.aioveu.common.security.resource.helper.JwtSecurityUtils;
 import com.aioveu.pms.model.vo.ProductHistoryVO;
-import com.aioveu.ums.dto.MemberAddressDTO;
-import com.aioveu.ums.dto.MemberAuthDTO;
 import com.aioveu.ums.aioveu01Member.model.entity.UmsMember;
+import com.aioveu.ums.aioveu01Member.model.form.MemberCompleteForm;
 import com.aioveu.ums.aioveu01Member.model.vo.UmsMemberVO;
 import com.aioveu.ums.aioveu01Member.service.UmsMemberService;
+import com.aioveu.ums.dto.MemberAddressDTO;
+import com.aioveu.ums.dto.MemberAuthDTO;
+import com.aioveu.ums.dto.MemberRegisterDTO;
+import com.aioveu.ums.dto.MemberRegisterForm;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Set;
@@ -44,6 +52,17 @@ public class MemberController {
     public Result<MemberRegisterDTO> registerMember(@RequestBody MemberRegisterForm memberRegisterForm) {
         MemberRegisterDTO memberRegisterDTO = memberService.registerMember(memberRegisterForm);
         return Result.success(memberRegisterDTO);
+    }
+
+    @Operation(summary= "完善会员资料（昵称/头像/手机号）")
+    @PostMapping("/profile/complete")
+    public Result<Void> completeProfile(@RequestBody MemberCompleteForm memberCompleteForm) {
+
+        // memberId 从 token 取，不信任前端传的
+        Long memberId = JwtSecurityUtils.getMemberId();
+        boolean result = memberService.completeProfile(
+                memberId, memberCompleteForm.getNickName(), memberCompleteForm.getAvatarUrl(), memberCompleteForm.getMobile());
+        return Result.judge(result);
     }
 
     @Operation(summary= "获取登录会员信息")

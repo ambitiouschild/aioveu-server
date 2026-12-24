@@ -3,28 +3,31 @@ package com.aioveu.ums.aioveu01Member.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.StrUtil;
-
+import com.aioveu.common.core.constant.MemberConstants;
+import com.aioveu.common.core.result.ResultCode;
 import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.common.security.resource.helper.JwtSecurityUtils;
+import com.aioveu.common.web.exception.BizException;
+import com.aioveu.pms.model.vo.ProductHistoryVO;
 import com.aioveu.ums.aioveu01Member.converter.UmsMemberConverter;
+import com.aioveu.ums.aioveu01Member.mapper.UmsMemberMapper;
+import com.aioveu.ums.aioveu01Member.model.entity.UmsMember;
 import com.aioveu.ums.aioveu01Member.model.form.UmsMemberForm;
 import com.aioveu.ums.aioveu01Member.model.query.UmsMemberQuery;
+import com.aioveu.ums.aioveu01Member.model.vo.UmsMemberVO;
+import com.aioveu.ums.aioveu01Member.service.UmsMemberService;
 import com.aioveu.ums.aioveu02MemberAddress.converter.UmsMemberAddressConverter;
 import com.aioveu.ums.aioveu02MemberAddress.model.entity.UmsMemberAddress;
-import com.aioveu.ums.dto.*;
+import com.aioveu.ums.aioveu02MemberAddress.service.UmsMemberAddressService;
+import com.aioveu.ums.dto.MemberAddressDTO;
+import com.aioveu.ums.dto.MemberAuthDTO;
+import com.aioveu.ums.dto.MemberRegisterDTO;
+import com.aioveu.ums.dto.MemberRegisterForm;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.aioveu.common.core.constant.MemberConstants;
-import com.aioveu.common.core.result.ResultCode;
-import com.aioveu.common.web.exception.BizException;
-import com.aioveu.pms.model.vo.ProductHistoryVO;
-import com.aioveu.ums.aioveu01Member.mapper.UmsMemberMapper;
-import com.aioveu.ums.aioveu01Member.model.entity.UmsMember;
-import com.aioveu.ums.aioveu01Member.model.vo.UmsMemberVO;
-import com.aioveu.ums.aioveu02MemberAddress.service.UmsMemberAddressService;
-import com.aioveu.ums.aioveu01Member.service.UmsMemberService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -267,8 +270,8 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
 
         // 2. 再插：设置默认头像昵称
         memberRegisterForm.setAvatarUrl("https://cdn.aioveu.com/aioveu/aioveu-server/avatar/avatar.png");
-        memberRegisterForm.setNickName("新注册微信用户");
-
+        memberRegisterForm.setNickName("");   // ← 关键：留空，前端 !nickName 才命中
+// 手机号不在这里设，登录时若授权了手机号由 wechat-login 回写
         log.info("DTO转换为Entity");
         UmsMember umsMember = umsMemberConverter.dto2Entity(memberRegisterForm);
 
@@ -300,6 +303,20 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
 
     }
 
+
+    /**
+     * 完善会员资料（昵称/头像/手机号）
+     * */
+    @Override
+    public boolean completeProfile(Long memberId, String nickName, String avatarUrl, String mobile) {
+        LambdaUpdateWrapper<UmsMember> uw = new LambdaUpdateWrapper<>();
+        uw.eq(UmsMember::getId, memberId);
+        if (nickName != null && !nickName.isEmpty()) uw.set(UmsMember::getNickName, nickName);
+        if (avatarUrl != null && !avatarUrl.isEmpty()) uw.set(UmsMember::getAvatarUrl, avatarUrl);
+        if (mobile != null && !mobile.isEmpty())      uw.set(UmsMember::getMobile, mobile);
+        log.info("【Ums】完善资料 memberId:{}, nick:{}, mobile:{}", memberId, nickName, mobile);
+        return this.update(uw);
+    }
 
     /**
      *   用 openId + tenant_id 查当前用户
