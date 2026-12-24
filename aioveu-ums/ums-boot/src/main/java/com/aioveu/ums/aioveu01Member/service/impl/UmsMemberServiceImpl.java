@@ -256,21 +256,10 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
         Long tenantId = TenantContextHolder.getTenantId();
 
         log.info("【Ums】注册会员入参 openId:{}, tenantId:{}", openId, tenantId);
-
-        // 1. 先查：已存在直接返回，不重复插入（幂等）
-        // 1. 先查：按 openId + tenantId（和联合唯一索引 uk_openid_tenant 对齐）
-        UmsMember exist = this.getOne(new LambdaQueryWrapper<UmsMember>()
-                .eq(UmsMember::getOpenId, openId)
-                .eq(UmsMember::getTenantId, tenantId)
-                .last("LIMIT 1"));
-        if (exist != null) {
-            log.info("【Ums】会员已存在，直接返回已有会员 id:{}", exist.getId());
-            return umsMemberConverter.entity2MemberInfoDTO(exist);
-        }
-
         // 2. 再插：设置默认头像昵称
         memberRegisterForm.setAvatarUrl("https://cdn.aioveu.com/aioveu/aioveu-server/avatar/avatar.png");
         memberRegisterForm.setNickName("");   // ← 关键：留空，前端 !nickName 才命中
+        memberRegisterForm.setStatus(1);            // ✅ 给默认状态，避免后面 NPE
 // 手机号不在这里设，登录时若授权了手机号由 wechat-login 回写
         log.info("DTO转换为Entity");
         UmsMember umsMember = umsMemberConverter.dto2Entity(memberRegisterForm);

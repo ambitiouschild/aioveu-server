@@ -144,10 +144,6 @@ public class MemberDetailsService {
 
             MemberRegisterForm memberRegisterInfo = new MemberRegisterForm();
             memberRegisterInfo.setOpenId(openId);
-            memberRegisterInfo.setAvatarUrl("https://cdn.aioveu.com/aioveu/aioveu-server/avatar/avatar.png");
-            memberRegisterInfo.setNickName("新注册微信用户");
-//            memberRegisterInfo.setTenantId(memberAuthDTO.getTenantId());
-            // 注册会员
             //通过Feign客户端调用会员服务的注册接口，将注册信息发送到会员服务，并接收注册结果。
             Result<MemberRegisterDTO> registerMemberResult = memberFeignClient.registerMember(memberRegisterInfo);
 
@@ -171,7 +167,8 @@ public class MemberDetailsService {
                 memberAuthDTO.setMobile(memberRegister.getMobile());
                 memberAuthDTO.setOpenId(memberRegister.getOpenId());
                 memberAuthDTO.setTenantId(memberRegister.getTenantId());
-                memberAuthDTO.setStatus(memberRegister.getStatus());
+                //外层判空兜底（防御，防再次炸）
+                memberAuthDTO.setStatus(memberRegister.getStatus() != null ? memberRegister.getStatus() : 1); // ✅
             }
 
             log.info("【Auth MemberDetailsService】如果会员不存在，注册成为新会员：{}", memberAuthDTO);
