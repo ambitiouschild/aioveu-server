@@ -5,15 +5,12 @@ import com.aioveu.common.core.tenant.JobContextHolder;
 import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.common.mybatis.config.property.TenantMybatisProperties;
 import com.baomidou.mybatisplus.extension.plugins.handler.TenantLineHandler;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.sf.jsqlparser.expression.Expression;
 import net.sf.jsqlparser.expression.LongValue;
-import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -63,8 +60,8 @@ public class MyTenantLineHandler implements TenantLineHandler {
         // ✅ 1. 登录期接口：直接返回 null（由 ignoreTable 控制）
 
 
-        System.out.println("Thread: " + Thread.currentThread().getName());
-        System.out.println("TenantContextHolder: " + TenantContextHolder.getTenantId());
+        log.debug("Thread: " + Thread.currentThread().getName());
+        log.debug("TenantContextHolder: " + TenantContextHolder.getTenantId());
 
 
         Long tenantId = TenantContextHolder.getTenantId();

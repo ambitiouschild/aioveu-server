@@ -4,7 +4,6 @@ package com.aioveu.common.security.resource.filter;
 import com.aioveu.common.core.constant.JwtClaimConstants;
 import com.aioveu.common.core.constant.SystemConstants;
 import com.aioveu.common.redis.utils.RedisKeyUtils;
-import com.aioveu.common.security.core.config.property.SecurityFilterOrders;
 import com.aioveu.common.security.resource.config.property.ResourceSecurityProperties;
 import com.aioveu.common.security.resource.utils.ClaimUtils;
 import jakarta.servlet.FilterChain;
@@ -13,8 +12,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.Ordered;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -44,8 +41,8 @@ public class JwtVersionFilter extends OncePerRequestFilter{
     private final StringRedisTemplate stringRedisTemplate;
 
     static {
-        System.err.println("✅ JwtVersionFilter loaded by: " + JwtVersionFilter.class.getName());
-        System.err.println("✅ Is proxy: " + JwtVersionFilter.class.getName().contains("$$"));
+        log.info("✅ JwtVersionFilter loaded by: " + JwtVersionFilter.class.getName());
+        log.info("✅ Is proxy: " + JwtVersionFilter.class.getName().contains("$$"));
     }
 
     @Override

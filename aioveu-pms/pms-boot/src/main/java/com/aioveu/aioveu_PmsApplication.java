@@ -1,6 +1,5 @@
 package com.aioveu;
 
-import com.aioveu.ums.api.MemberFeignClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
@@ -26,5 +25,6 @@ public class aioveu_PmsApplication {
     public static void main(String[] args) {
 
         SpringApplication.run(aioveu_PmsApplication.class, args);
+        System.out.println("商品微服务pms系统启动 Hello, World!");
     }
 }

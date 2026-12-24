@@ -25,5 +25,6 @@ public class aioveu_SmsApplication {
     public static void main(String[] args) {
 
         SpringApplication.run(aioveu_SmsApplication.class, args);
+        System.out.println("营销微服务sms系统启动 Hello, World!");
     }
 }

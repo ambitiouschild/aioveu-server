@@ -11,7 +11,6 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.openfeign.EnableFeignClients;
-import org.springframework.context.annotation.ComponentScan;
 
 /**
  * @ClassName: $ {NAME}
@@ -40,5 +39,6 @@ public class aioveu_AuthApplication {
     public static void main(String[] args) {
 
         SpringApplication.run(aioveu_AuthApplication.class, args);
+        System.out.println("认证鉴权微服务auth系统启动 Hello, World!");
     }
 }

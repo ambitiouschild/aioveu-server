@@ -28,7 +28,7 @@ public class aioveu_RefundApplication {
     public static void main(String[] args) {
 
 
-        System.out.println("退款微服务启动 Hello, World!");
+        System.out.println("退款微服务refund系统启动 Hello, World!");
 
         SpringApplication.run(aioveu_RefundApplication.class, args);
     }

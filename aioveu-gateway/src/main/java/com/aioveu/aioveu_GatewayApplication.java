@@ -20,5 +20,6 @@ public class aioveu_GatewayApplication {
     public static void main(String[] args) {
 
         SpringApplication.run(aioveu_GatewayApplication.class, args);
+        System.out.println("网关微服务gateway系统启动 Hello, World!");
     }
 }

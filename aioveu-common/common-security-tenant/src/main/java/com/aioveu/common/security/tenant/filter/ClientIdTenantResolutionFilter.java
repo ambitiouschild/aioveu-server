@@ -1,7 +1,6 @@
 package com.aioveu.common.security.tenant.filter;
 
 
-
 import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.common.security.core.config.property.SecurityFilterOrders;
 import com.aioveu.common.security.tenant.config.property.TenantPublicProperties;
@@ -22,7 +21,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * @ClassName: PublicTenantFilter
@@ -93,7 +91,7 @@ public class ClientIdTenantResolutionFilter extends OncePerRequestFilter impleme
 
     @PostConstruct
     public void init() {
-        log.error("🚨 ClientIdTenantResolutionFilter BEAN IN CONTAINER");
+        log.info("🚨 ClientIdTenantResolutionFilter BEAN IN CONTAINER");
     }
 
 

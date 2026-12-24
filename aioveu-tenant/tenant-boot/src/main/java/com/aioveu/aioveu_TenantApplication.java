@@ -27,6 +27,7 @@ public class aioveu_TenantApplication {
         SpringApplication.run(
 
                 aioveu_TenantApplication.class, args);
+        System.out.println("租户微服务tenant系统启动 Hello, World!");
     }
 
 }

@@ -4,7 +4,6 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.openfeign.EnableFeignClients;
-import org.springframework.context.annotation.ComponentScan;
 
 /**
  * @ClassName: $ {NAME}
@@ -26,5 +25,6 @@ public class aioveu_UmsApplication {
     public static void main(String[] args) {
 
         SpringApplication.run(aioveu_UmsApplication.class, args);
+        System.out.println("会员微服务ums系统启动 Hello, World!");
     }
 }

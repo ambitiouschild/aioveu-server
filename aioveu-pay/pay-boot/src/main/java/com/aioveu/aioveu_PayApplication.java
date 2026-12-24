@@ -1,9 +1,6 @@
 package com.aioveu;
 
 
-import com.aioveu.order.api.OrderFeignClient;
-import com.aioveu.pms.api.SkuFeignClient;
-import com.aioveu.ums.api.MemberFeignClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
@@ -35,6 +32,6 @@ public class aioveu_PayApplication {
     public static void main(String[] args) {
 
         SpringApplication.run(aioveu_PayApplication.class, args);
-        System.out.println("支付微服务系统启动 Hello, World!");
+        System.out.println("支付微服务pay系统启动 Hello, World!");
     }
 }

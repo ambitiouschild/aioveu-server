@@ -14,7 +14,7 @@ public class aioveu_RegistryApplication {
     public static void main(String[] args) {
 
         SpringApplication.run(aioveu_RegistryApplication.class, args);
-        System.out.printf("微信小程序注册备案服务~ Hello and welcome!");
+        System.out.printf("微信小程序注册备案registry服务启动~ Hello and welcome!");
     }
 
 
