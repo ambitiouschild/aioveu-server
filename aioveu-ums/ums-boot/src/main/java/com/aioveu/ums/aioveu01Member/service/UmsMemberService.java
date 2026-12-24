@@ -45,7 +45,7 @@ public interface UmsMemberService extends IService<UmsMember> {
      * @param openId
      * @return
      */
-    MemberAuthDTO loadMemberByOpenIdAndTenantId(String openId);
+    MemberAuthDTO loadMemberByOpenIdAndTenantId(String openId, Long tenantId);
 
 
     /**

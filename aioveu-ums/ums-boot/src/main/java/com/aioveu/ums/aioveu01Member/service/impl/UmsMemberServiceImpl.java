@@ -31,6 +31,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
@@ -182,9 +183,17 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
      * @return
      */
     @Override
-    public MemberAuthDTO loadMemberByOpenIdAndTenantId(String openId) {
+    public MemberAuthDTO loadMemberByOpenIdAndTenantId(String openId, Long tenantId) {
 
-        Long tenantId = TenantContextHolder.getTenantId() ;
+        // ✅ 参数优先；没传则从上下文取（ClientIdTenantResolutionFilter 已设）
+        Long effectiveTenantId = tenantId != null
+                ? tenantId
+                : TenantContextHolder.getTenantId();
+
+        if (effectiveTenantId == null) {
+            throw new IllegalStateException(
+                    "租户上下文未初始化，请确认请求经 ClientIdTenantResolutionFilter 解析");
+        }
 
         if (tenantId == null) {
             throw new IllegalStateException(
@@ -194,7 +203,7 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
 
         UmsMember umsMember = this.getOne(new LambdaQueryWrapper<UmsMember>()
                 .eq(UmsMember::getOpenId, openId)
-                .eq(UmsMember::getTenantId, tenantId)
+                .eq(UmsMember::getTenantId, effectiveTenantId)   // ← 用 effectiveTenantId
                 .select(UmsMember::getId,     // 会员ID
                         UmsMember::getNickName,  // 昵称
                         UmsMember::getMobile,  // 手机号
@@ -265,12 +274,13 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
         UmsMember umsMember = umsMemberConverter.dto2Entity(memberRegisterForm);
 
         try {
-            boolean result = this.save(umsMember);
+            boolean result = this.save(umsMember); // MP 拦截器塞了 tenant_id=5，但 member.getTenantId() 可能还是 null
             log.info("使用断言确保保存成功，失败时抛出异常信息");
             Assert.isTrue(result, "新增会员失败");
             log.info("【Ums】注册成功，新会员 id:{}", umsMember.getId());
             log.info("返回新会员的ID");
-            return umsMemberConverter.entity2MemberInfoDTO(umsMember);
+            UmsMember saved = this.getById(umsMember.getId());  // 查回来的 tenant_id=5 是真实的
+            return umsMemberConverter.entity2MemberInfoDTO(saved);
         } catch (org.springframework.dao.DuplicateKeyException e) {
             // 3. 并发兜底：另一个请求已先插成功，回查返回即可，不当错误
             log.warn("【Ums】注册时唯一键冲突(并发重复注册)，改为回查已有会员 openId:{}, tenantId:{}", openId, tenantId);
@@ -316,7 +326,20 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
 
 
         String openId = JwtSecurityUtils.getOpenId();  //之前是这里的问题
+        // ✅ tenantId：JWT 优先，兜底取上下文（ClientIdTenantResolutionFilter/网关已设）
         Long tenantId = JwtSecurityUtils.getTenantId();
+        if (tenantId == null) {
+            tenantId = TenantContextHolder.getTenantId();
+        }
+        log.info("【Ums】openId={}, tenantId={}", openId, tenantId);
+
+        if (openId == null) {
+            throw new IllegalStateException("openId 为空，无法查询会员信息");
+        }
+        if (tenantId == null) {
+            throw new IllegalStateException("tenantId 为空：JWT 与上下文均无租户，无法查询");
+        }
+
 
         log.info("【Ums】构建查询条件：按openId 和 tenantId精确匹配，只查询必要字段openId:{},tenantId:{}",openId,tenantId);
         UmsMember umsMember = this.getOne(new LambdaQueryWrapper<UmsMember>()
@@ -328,10 +351,17 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
                         UmsMember::getMobile,   // 手机号
                         UmsMember::getBalance  // 账户余额
                 )
+                .last("LIMIT 1")  // ✅ 防重复数据抛异常
         );
+
+        if (umsMember == null) {   // ✅ 判空，别静默返回空 VO
+            log.error("【Ums】未查到会员 openId={}, tenantId={}", openId, tenantId);
+            throw new UsernameNotFoundException("会员不存在");
+        }
+
         UmsMemberVO umsMemberVO = new UmsMemberVO();
         BeanUtil.copyProperties(umsMember, umsMemberVO);
-        log.info("【Ums】创建VO对象并复制属性:{}", umsMemberVO);
+        log.info("【Ums】查询到会员信息:{}", umsMemberVO);
         return umsMemberVO;
     }
 

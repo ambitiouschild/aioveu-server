@@ -11,14 +11,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
-import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 
-import java.security.Principal;
 import java.util.Collection;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -134,6 +131,8 @@ public class JwtEncodingCustomizerConfiguration {
             JwtClaimsSet.Builder claims,
             MemberDetails memberDetails
     ) {
+
+        log.info("【JWT】memberDetails.tenantId = {}", memberDetails.getTenantId());  // ← 加这个
         addClaim(claims, JwtClaimConstants.Tenant.ID, memberDetails.getTenantId());
         addClaim(claims, JwtClaimConstants.Member.ID, memberDetails.getId());
         addClaim(claims, JwtClaimConstants.Member.OPENID, memberDetails.getOpenId());

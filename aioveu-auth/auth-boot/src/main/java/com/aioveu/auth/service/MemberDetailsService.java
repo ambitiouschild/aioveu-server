@@ -3,10 +3,11 @@ package com.aioveu.auth.service;
 import com.aioveu.auth.model.MemberDetails;
 import com.aioveu.common.core.result.Result;
 import com.aioveu.common.core.result.ResultCode;
+import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.ums.api.MemberFeignClient;
 import com.aioveu.ums.dto.MemberAuthDTO;
-import com.aioveu.ums.dto.MemberRegisterForm;
 import com.aioveu.ums.dto.MemberRegisterDTO;
+import com.aioveu.ums.dto.MemberRegisterForm;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AccountExpiredException;
@@ -122,15 +123,15 @@ public class MemberDetailsService {
      * @param openId  微信公众平台唯一身份标识
      * @return {@link MemberDetails}
      */
-    public MemberDetails loadMemberByOpenIdAndTenantId(String openId) {
+    public MemberDetails loadMemberByOpenIdAndTenantId(String openId, Long tenantId) {
 
         // 1. ★ 通过 clientId 查询 wxAppid 和 tenantId
         log.info("=======【Auth MemberDetailsService】根据openId和tenantId获取用户信息,Auth没有走资源服务器的TenantFilter=======");
-        log.info("【Auth MemberDetailsService】根据openId和tenantId获取用户信息{}, tenantId: {}", openId);
+        log.info("【Auth】根据openId和tenantId获取用户信息 openId={}, tenantId={}", openId, tenantId);
         // 根据 openId 和 tenantId 获取微信用户认证信息
         // 调用会员服务API，查询微信openId对应用户
         // 首先尝试获取用户
-        Result<MemberAuthDTO>  memberAuthDTOResult = memberFeignClient.loadMemberByOpenIdAndTenantId(openId);
+        Result<MemberAuthDTO>  memberAuthDTOResult = memberFeignClient.loadMemberByOpenIdAndTenantId(openId, tenantId);
         //   注册失败处理----------------------
         if (!Result.isSuccess(memberAuthDTOResult)) {
             throw new UsernameNotFoundException("会员信息查询失败: " + memberAuthDTOResult.getMsg());
@@ -167,6 +168,12 @@ public class MemberDetailsService {
                 memberAuthDTO.setMobile(memberRegister.getMobile());
                 memberAuthDTO.setOpenId(memberRegister.getOpenId());
                 memberAuthDTO.setTenantId(memberRegister.getTenantId());
+                // ✅ 兜底：注册返回没 tenantId，从上下文/客户端取
+                if (memberAuthDTO.getTenantId() == null) {
+                    Long tid = TenantContextHolder.getTenantId();  // ClientIdTenantResolutionFilter 已设 5
+                    memberAuthDTO.setTenantId(tid);
+                    log.warn("【Auth】register返回tenantId为null，兜底用上下文tenantId={}", tid);
+                }
                 //外层判空兜底（防御，防再次炸）
                 memberAuthDTO.setStatus(memberRegister.getStatus() != null ? memberRegister.getStatus() : 1); // ✅
             }

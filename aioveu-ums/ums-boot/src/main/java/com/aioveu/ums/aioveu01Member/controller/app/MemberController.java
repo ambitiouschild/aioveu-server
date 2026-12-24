@@ -109,9 +109,10 @@ public class MemberController {
     @Operation(summary= "根据 openId 和 tenantId 获取会员认证信息")
     @GetMapping("/openIdAndTenantId/{openId}")
     public Result<MemberAuthDTO> loadMemberByOpenIdAndTenantId(
-            @PathVariable("openId") String openId
+            @PathVariable("openId") String openId,
+            @RequestParam Long tenantId
     ){
-        MemberAuthDTO memberAuthInfo = memberService.loadMemberByOpenIdAndTenantId(openId);
+        MemberAuthDTO memberAuthInfo = memberService.loadMemberByOpenIdAndTenantId(openId,tenantId);
         return Result.success(memberAuthInfo);
     }
 
