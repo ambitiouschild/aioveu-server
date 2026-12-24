@@ -249,23 +249,55 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
     @Override
     public MemberRegisterDTO registerMember(MemberRegisterForm memberRegisterForm) {
 
+        String openId = memberRegisterForm.getOpenId();
+        Long tenantId = TenantContextHolder.getTenantId();
+
+        log.info("【Ums】注册会员入参 openId:{}, tenantId:{}", openId, tenantId);
+
+        // 1. 先查：已存在直接返回，不重复插入（幂等）
+        // 1. 先查：按 openId + tenantId（和联合唯一索引 uk_openid_tenant 对齐）
+        UmsMember exist = this.getOne(new LambdaQueryWrapper<UmsMember>()
+                .eq(UmsMember::getOpenId, openId)
+                .eq(UmsMember::getTenantId, tenantId)
+                .last("LIMIT 1"));
+        if (exist != null) {
+            log.info("【Ums】会员已存在，直接返回已有会员 id:{}", exist.getId());
+            return umsMemberConverter.entity2MemberInfoDTO(exist);
+        }
+
+        // 2. 再插：设置默认头像昵称
         memberRegisterForm.setAvatarUrl("https://cdn.aioveu.com/aioveu/aioveu-server/avatar/avatar.png");
         memberRegisterForm.setNickName("新注册微信用户");
 
         log.info("DTO转换为Entity");
         UmsMember umsMember = umsMemberConverter.dto2Entity(memberRegisterForm);
 
-        log.info("保存到数据库");
-        boolean result = this.save(umsMember);
+        try {
+            boolean result = this.save(umsMember);
+            log.info("使用断言确保保存成功，失败时抛出异常信息");
+            Assert.isTrue(result, "新增会员失败");
+            log.info("【Ums】注册成功，新会员 id:{}", umsMember.getId());
+            log.info("返回新会员的ID");
+            return umsMemberConverter.entity2MemberInfoDTO(umsMember);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 3. 并发兜底：另一个请求已先插成功，回查返回即可，不当错误
+            log.warn("【Ums】注册时唯一键冲突(并发重复注册)，改为回查已有会员 openId:{}, tenantId:{}", openId, tenantId);
+            UmsMember already = this.getOne(new LambdaQueryWrapper<UmsMember>()
+                    .eq(UmsMember::getOpenId, openId)
+                    .eq(UmsMember::getTenantId, tenantId)
+                    .last("LIMIT 1"));
 
-        log.info("使用断言确保保存成功，失败时抛出异常信息");
-        Assert.isTrue(result, "新增会员失败");
+            // 查不到再只按 openId 兜底（兼容旧数据/索引未改完的过渡期）
+            if (already == null) {
+                already = this.getOne(new LambdaQueryWrapper<UmsMember>()
+                        .eq(UmsMember::getOpenId, openId)
+                        .last("LIMIT 1"));
+            }
 
-        log.info("返回新会员的ID");
+            Assert.notNull(already, "唯一键冲突但回查会员失败，数据异常");
+            return umsMemberConverter.entity2MemberInfoDTO(already);
+        }
 
-        MemberRegisterDTO memberRegisterDTO = umsMemberConverter.entity2MemberInfoDTO(umsMember);
-
-        return memberRegisterDTO;
     }
 
 
