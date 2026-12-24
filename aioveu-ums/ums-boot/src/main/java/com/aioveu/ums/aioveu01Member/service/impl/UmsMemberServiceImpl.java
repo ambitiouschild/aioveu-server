@@ -274,13 +274,19 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
         UmsMember umsMember = umsMemberConverter.dto2Entity(memberRegisterForm);
 
         try {
+
+            // 1. 插入：MP 租户插件会在 SQL 层拼 tenant_id=5，但不会回填到对象
             boolean result = this.save(umsMember); // MP 拦截器塞了 tenant_id=5，但 member.getTenantId() 可能还是 null
-            log.info("使用断言确保保存成功，失败时抛出异常信息");
             Assert.isTrue(result, "新增会员失败");
+            // save() 后：id 已被 MP 回填（@TableId(type=AUTO)）
             log.info("【Ums】注册成功，新会员 id:{}", umsMember.getId());
-            log.info("返回新会员的ID");
-            UmsMember saved = this.getById(umsMember.getId());  // 查回来的 tenant_id=5 是真实的
-            return umsMemberConverter.entity2MemberInfoDTO(saved);
+
+            // 2. 手动补 tenantId：MP 只拼 SQL 不回填对象，这里补上供 JWT / DTO 使用
+            if (umsMember.getTenantId() == null) {
+                umsMember.setTenantId(tenantId);
+            }
+            // 3. 直接用对象转 DTO，不再回查（id/tenantId/status 等字段对象里都已齐全）
+            return umsMemberConverter.entity2MemberInfoDTO(umsMember);
         } catch (org.springframework.dao.DuplicateKeyException e) {
             // 3. 并发兜底：另一个请求已先插成功，回查返回即可，不当错误
             log.warn("【Ums】注册时唯一键冲突(并发重复注册)，改为回查已有会员 openId:{}, tenantId:{}", openId, tenantId);
