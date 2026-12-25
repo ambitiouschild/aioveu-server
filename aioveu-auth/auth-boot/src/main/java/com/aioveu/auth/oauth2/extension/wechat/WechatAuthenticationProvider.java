@@ -37,6 +37,7 @@ import org.springframework.security.oauth2.server.authorization.context.Authoriz
 import org.springframework.security.oauth2.server.authorization.token.DefaultOAuth2TokenContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
+import org.springframework.util.StringUtils;
 
 import java.security.Principal;
 import java.util.Map;
@@ -171,6 +172,11 @@ public class WechatAuthenticationProvider implements AuthenticationProvider {
         //如果 additionalParameters.get("code")返回的不是字符串，这个强制转换就会出问题。
         String code = (String) additionalParameters.get(OAuth2ParameterNames.CODE);
 
+        if (!StringUtils.hasText(code)) {
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error(OAuth2ErrorCodes.INVALID_REQUEST, "code is required", ERROR_URI)
+            );
+        }
         //------------------------------------------------
         // 在获取 code 之后，获取 clientId
         // 5. ★ 关键修改：获取 clientId
@@ -327,7 +333,7 @@ public class WechatAuthenticationProvider implements AuthenticationProvider {
 
         //方案 1（最推荐）：从 Authorization 里拿
         OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.withRegisteredClient(registeredClient)
-                .principalName(memberDetails.getUsername())  // 主体名称
+                .principalName(principalName) // openId // 主体名称
                 .authorizationGrantType(WechatAuthenticationToken.WECHAT_MINI_APP)  // 授权类型
                 //Spring 会尝试把这个对象序列化后存进数据库
 //                .attribute(Principal.class.getName(), usernamePasswordAuthentication);  // 存储完整的 Authentication
