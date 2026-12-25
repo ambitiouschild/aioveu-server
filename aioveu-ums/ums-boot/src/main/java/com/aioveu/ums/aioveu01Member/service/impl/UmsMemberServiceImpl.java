@@ -190,15 +190,10 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
                 ? tenantId
                 : TenantContextHolder.getTenantId();
 
+        log.info("【ums】loadMemberByOpenIdAndTenantId入参tenantId={},认证阶段上下文tenantId={}", tenantId,TenantContextHolder.getTenantId());
         if (effectiveTenantId == null) {
             throw new IllegalStateException(
                     "租户上下文未初始化，请确认请求经 ClientIdTenantResolutionFilter 解析");
-        }
-
-        if (tenantId == null) {
-            throw new IllegalStateException(
-                    "租户上下文未初始化，请确认请求经 ClientIdTenantResolutionFilter 解析"
-            );
         }
 
         UmsMember umsMember = this.getOne(new LambdaQueryWrapper<UmsMember>()

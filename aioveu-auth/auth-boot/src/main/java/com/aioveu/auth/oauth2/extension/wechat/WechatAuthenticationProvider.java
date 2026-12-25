@@ -8,6 +8,7 @@ import com.aioveu.auth.service.MemberDetailsService;
 import com.aioveu.auth.util.OAuth2AuthenticationProviderUtils;
 import com.aioveu.common.core.constant.JwtClaimConstants;
 import com.aioveu.common.core.constant.RedisConstants;
+import com.aioveu.common.core.result.Result;
 import com.aioveu.tenant.api.TenantFeignClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -226,14 +227,25 @@ public class WechatAuthenticationProvider implements AuthenticationProvider {
         String openId = sessionInfo.getOpenid(); //微信接口字段：openid✅（全小写，不管它）**  ✅ 接收微信
         log.info("openId获取：从微信响应中提取用户唯一标识openId:{}",openId);
 
+
+        // clientId → tenantId（客户端绑定租户，配置事实，非用户态）
+        Result<Long> teannatResult = tenantFeignClient.getTenantIdByClientId(clientId);
+        Long tenantId = teannatResult.getData();
+
+        if (tenantId == null) {
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error(OAuth2ErrorCodes.INVALID_CLIENT,
+                            "客户端未绑定租户: " + clientId, ERROR_URI));
+        }
+        log.info("【Wechat】clientId={} → tenantId={}", clientId, tenantId);
         //clientId 已经是 OAuth2 已认证身份
         //资源服务器用 clientId 映射租户 ✅
         //JWT 只负责“是谁”，不管“属于哪个租户”
         //登录期（系统态）接口：租户 ID 按参数传,❌ 不要依赖“租户上下文工具类”, 租户上下文 = 用户态,参数传递 = 系统态
-        MemberDetails memberDetails = memberDetailsService.loadMemberByOpenIdAndTenantId(openId,null);
+        MemberDetails memberDetails = memberDetailsService.loadMemberByOpenIdAndTenantId(openId, tenantId);
         // ✅ principalName = openId（与 JWT sub 保持一致）
         String principalName = memberDetails.getOpenId();
-        Long tenantId = memberDetails.getTenantId();
+        tenantId = memberDetails.getTenantId();
         log.info("4. 根据openId加载用户信息principalName:{},tenantId:{}", principalName,tenantId);
         log.info("4. 根据openId加载用户信息:{}", memberDetails);
 

@@ -3,7 +3,6 @@ package com.aioveu.auth.service;
 import com.aioveu.auth.model.MemberDetails;
 import com.aioveu.common.core.result.Result;
 import com.aioveu.common.core.result.ResultCode;
-import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.ums.api.MemberFeignClient;
 import com.aioveu.ums.dto.MemberAuthDTO;
 import com.aioveu.ums.dto.MemberRegisterDTO;
@@ -168,11 +167,10 @@ public class MemberDetailsService {
                 memberAuthDTO.setMobile(memberRegister.getMobile());
                 memberAuthDTO.setOpenId(memberRegister.getOpenId());
                 memberAuthDTO.setTenantId(memberRegister.getTenantId());
-                // ✅ 兜底：注册返回没 tenantId，从上下文/客户端取
+                // ✅ 兜底：注册返回没 tenantId，用入参tenantId
                 if (memberAuthDTO.getTenantId() == null) {
-                    Long tid = TenantContextHolder.getTenantId();  // ClientIdTenantResolutionFilter 已设 5
-                    memberAuthDTO.setTenantId(tid);
-                    log.warn("【Auth】register返回tenantId为null，兜底用上下文tenantId={}", tid);
+                    memberAuthDTO.setTenantId(tenantId);
+                    log.warn("【Auth】register返回tenantId为null，兜底用入参tenantId={}", tenantId);
                 }
                 //外层判空兜底（防御，防再次炸）
                 memberAuthDTO.setStatus(memberRegister.getStatus() != null ? memberRegister.getStatus() : 1); // ✅
