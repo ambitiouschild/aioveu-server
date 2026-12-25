@@ -17,7 +17,15 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.oauth2.core.*;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.core.ClaimAccessor;
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.core.OAuth2RefreshToken;
+import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
@@ -31,7 +39,6 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
 
 import java.security.Principal;
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -213,9 +220,11 @@ public class WechatAuthenticationProvider implements AuthenticationProvider {
         String openId = sessionInfo.getOpenid(); //微信接口字段：openid✅（全小写，不管它）**  ✅ 接收微信
         log.info("openId获取：从微信响应中提取用户唯一标识openId:{}",openId);
 
-
+        //clientId 已经是 OAuth2 已认证身份
+        //资源服务器用 clientId 映射租户 ✅
+        //JWT 只负责“是谁”，不管“属于哪个租户”
         //登录期（系统态）接口：租户 ID 按参数传,❌ 不要依赖“租户上下文工具类”, 租户上下文 = 用户态,参数传递 = 系统态
-        MemberDetails memberDetails = memberDetailsService.loadMemberByOpenIdAndTenantId(openId);
+        MemberDetails memberDetails = memberDetailsService.loadMemberByOpenIdAndTenantId(openId,null);
         // ✅ principalName = openId（与 JWT sub 保持一致）
         String principalName = memberDetails.getOpenId();
         Long tenantId = memberDetails.getTenantId();
