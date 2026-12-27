@@ -10,6 +10,7 @@ import com.aioveu.tenant.dto.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -157,6 +158,13 @@ public interface TenantFeignClient {
     @GetMapping("/aioveu/api/v8/app/tenant/manager-menu-home-banner/page")
     Result<List<ManagerMenuHomeBannerVo>> getManagerMenuHomeBanners(
             @RequestHeader("X-Tenant-Id") Long tenantId
+    );
+
+    @Operation(summary = "通过 tenantId 获取租户微信配置")
+    @GetMapping("/aioveu/api/v8/admin/tenant/tenant-wx-app/getConfig/{tenantId}")
+    @PreAuthorize("@ss.hasPerm('aioveuMallTenantWxApp:tenant-wx-app:list')")
+    Result<TenantWxAppVo> getWxConfigByTenantId(
+            @PathVariable Long tenantId
     );
 
 }

@@ -2,7 +2,6 @@ package com.aioveu.tenant.aioveu15TenantWxApp.service.impl;
 
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.StrUtil;
-import com.aioveu.tenant.aioveu14OauthClientWxApp.model.entity.OauthClientWxApp;
 import com.aioveu.tenant.aioveu15TenantWxApp.converter.TenantWxAppConverter;
 import com.aioveu.tenant.aioveu15TenantWxApp.mapper.TenantWxAppMapper;
 import com.aioveu.tenant.aioveu15TenantWxApp.model.entity.TenantWxApp;
@@ -131,7 +130,7 @@ public class TenantWxAppServiceImpl extends ServiceImpl<TenantWxAppMapper, Tenan
 
 
     /**
-     * 通过 tenantId 获取租户微信配置
+     * 通过 wxAppid 获取租户微信配置
      *
      * @param wxAppid
      * @return TenantWxApp
@@ -149,6 +148,30 @@ public class TenantWxAppServiceImpl extends ServiceImpl<TenantWxAppMapper, Tenan
 
         TenantWxAppVo configVo= tenantWxAppConverter.toVO(config);
         log.info("【Tenant TenantWxApp】通过 wxAppid :{} 获取租户微信配置:{}",wxAppid,configVo);
+        return configVo;
+
+    }
+
+    /**
+     * 通过 tenantId 获取租户微信配置
+     *
+     * @param tenantId
+     * @return TenantWxApp
+     */
+    @Override
+    public TenantWxAppVo  getWxConfigByTenantId(Long tenantId) {
+
+        // 获取entity
+        TenantWxApp wxConfig = this.getOne(new LambdaQueryWrapper<TenantWxApp>()
+                .eq(TenantWxApp::getTenantId, tenantId)
+                .select(
+                        TenantWxApp::getWxAppid,
+                        TenantWxApp::getAppSecret,
+                        TenantWxApp::getWxAppname
+                ));
+
+        TenantWxAppVo configVo= tenantWxAppConverter.toVO(wxConfig);
+        log.info("【Tenant TenantWxApp】通过 tenantId :{} 获取租户微信配置:{}",tenantId,configVo);
         return configVo;
 
     }

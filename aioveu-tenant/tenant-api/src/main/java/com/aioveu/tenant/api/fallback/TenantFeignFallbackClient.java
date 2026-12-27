@@ -3,7 +3,12 @@ package com.aioveu.tenant.api.fallback;
 import com.aioveu.common.core.result.Result;
 import com.aioveu.common.security.core.model.dto.UserAuthCredentials;
 import com.aioveu.tenant.api.TenantFeignClient;
-import com.aioveu.tenant.dto.*;
+import com.aioveu.tenant.dto.ManagerMenuCategoryWithItemsVO;
+import com.aioveu.tenant.dto.ManagerMenuHomeBannerVo;
+import com.aioveu.tenant.dto.ManagerMenuHomeCategoryVo;
+import com.aioveu.tenant.dto.TenantVO;
+import com.aioveu.tenant.dto.TenantWxAppInfo;
+import com.aioveu.tenant.dto.TenantWxAppVo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.openfeign.FallbackFactory;
 import org.springframework.stereotype.Component;
@@ -103,6 +108,13 @@ public class TenantFeignFallbackClient implements FallbackFactory<TenantFeignCli
                 log.error("Feign fallback: getManagerMenuHomeBanners", cause);
                 log.error("根据tenantId查询对应的管理端首页banners数据,失败");
                 return Result.failed("根据tenantId查询对应的管理端首页banners数据,失败");
+            }
+
+
+            //"通过 tenantId 获取租户微信配置")
+            @Override
+            public Result<TenantWxAppVo> getWxConfigByTenantId(Long tenantId) {
+                return Result.failed("通过tenantId获取租户微信配置,失败");
             }
         };
     }

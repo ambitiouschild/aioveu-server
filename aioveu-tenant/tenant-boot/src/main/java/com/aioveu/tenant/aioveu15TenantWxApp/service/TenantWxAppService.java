@@ -76,4 +76,12 @@ public interface TenantWxAppService extends IService<TenantWxApp> {
      */
     TenantWxAppVo  getConfigByWxAppid(String wxAppid);
 
+    /**
+     * 通过 tenantId 获取租户微信配置
+     *
+     * @param tenantId
+     * @return TenantWxApp
+     */
+    TenantWxAppVo  getWxConfigByTenantId(Long tenantId);
+
 }
