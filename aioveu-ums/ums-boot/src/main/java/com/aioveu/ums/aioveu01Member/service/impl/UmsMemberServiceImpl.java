@@ -269,6 +269,7 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
         // 2. 再插：设置默认头像昵称
         memberRegisterForm.setAvatarUrl("https://cdn.aioveu.com/aioveu/aioveu-server/avatar/avatar.png");
         memberRegisterForm.setNickName("");   // ← 关键：留空，前端 !nickName 才命中
+        memberRegisterForm.setBalance(0L);
         memberRegisterForm.setStatus(1);            // ✅ 给默认状态，避免后面 NPE
 // 手机号不在这里设，登录时若授权了手机号由 wechat-login 回写
         log.info("DTO转换为Entity");
