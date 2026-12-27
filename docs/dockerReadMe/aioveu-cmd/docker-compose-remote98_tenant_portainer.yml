@@ -1,0 +1,20 @@
+
+networks:
+  aioveu-portainer:
+    driver: bridge
+
+services:
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: aioveu-tenant-portainer
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /mnt/data/aioveu-portainer/portainer/data:/data
+    ports:
+      - "9000:9000"
+    networks:
+      - aioveu-portainer
+    #换成宝塔 Nginx 是对的，SSL 续签确实省事很多——不用在容器里折腾 certbot，宝塔面板点一下就自动续了
+    # ⚠️ 不映射 9000 到宿主机，只走 nginx，杜绝裸端口
+
