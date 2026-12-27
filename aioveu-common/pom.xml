@@ -41,6 +41,7 @@
         <module>common-feign</module>
         <module>common-security-resource</module>
         <module>common-security-tenant</module>
+        <module>common-wx</module>
     </modules>
 
     <properties>
