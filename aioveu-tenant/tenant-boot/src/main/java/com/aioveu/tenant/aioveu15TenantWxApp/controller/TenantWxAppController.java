@@ -81,7 +81,7 @@ public class TenantWxAppController {
 
 
     @Operation(summary = "通过 wxAppid 获取租户微信配置")
-    @GetMapping("/getConfig/{wxAppid}")
+    @GetMapping("/getConfigByWxAppid/{wxAppid}")
     public Result<TenantWxAppVo> getConfig(
             @PathVariable String wxAppid ) {
         TenantWxAppVo result = tenantWxAppService.getConfigByWxAppid(wxAppid);
@@ -90,7 +90,7 @@ public class TenantWxAppController {
     }
 
     @Operation(summary = "通过 tenantId 获取租户微信配置")
-    @GetMapping("/getConfig/{tenantId}")
+    @GetMapping("/getConfigByTenantId/{tenantId}")
     public Result<TenantWxAppVo> getWxConfigByTenantId(
             @PathVariable Long tenantId) {
         TenantWxAppVo result = tenantWxAppService.getWxConfigByTenantId(tenantId);

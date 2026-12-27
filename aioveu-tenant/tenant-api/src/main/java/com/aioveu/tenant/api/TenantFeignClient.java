@@ -6,12 +6,20 @@ import com.aioveu.common.core.result.Result;
 import com.aioveu.common.security.core.model.dto.UserAuthCredentials;
 import com.aioveu.feign.config.FeignDecoderConfiguration;
 import com.aioveu.tenant.api.fallback.TenantFeignFallbackClient;
-import com.aioveu.tenant.dto.*;
+import com.aioveu.tenant.dto.ManagerMenuCategoryWithItemsVO;
+import com.aioveu.tenant.dto.ManagerMenuHomeBannerVo;
+import com.aioveu.tenant.dto.ManagerMenuHomeCategoryVo;
+import com.aioveu.tenant.dto.TenantVO;
+import com.aioveu.tenant.dto.TenantWxAppInfo;
+import com.aioveu.tenant.dto.TenantWxAppVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -161,8 +169,7 @@ public interface TenantFeignClient {
     );
 
     @Operation(summary = "通过 tenantId 获取租户微信配置")
-    @GetMapping("/aioveu/api/v8/admin/tenant/tenant-wx-app/getConfig/{tenantId}")
-    @PreAuthorize("@ss.hasPerm('aioveuMallTenantWxApp:tenant-wx-app:list')")
+    @GetMapping("/aioveu/api/v8/admin/tenant/tenant-wx-app/getConfigByTenantId/{tenantId}")
     Result<TenantWxAppVo> getWxConfigByTenantId(
             @PathVariable Long tenantId
     );
