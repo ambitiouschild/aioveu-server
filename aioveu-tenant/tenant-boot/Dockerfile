@@ -76,7 +76,9 @@ LABEL version="v5.2.0"
 # 替换为 apt-get 命令
 
 
-RUN apt-get update \
+RUN sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
+    sed -i 's|deb.debian.org|mirrors.aliyun.com|g' /etc/apt/sources.list 2>/dev/null || true && \
+    apt-get update \
 #    && apt-get install -y --no-install-recommends tzdata fonts-dejavu fontconfig \
     && ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && echo "Asia/Shanghai" > /etc/timezone \
@@ -142,7 +144,7 @@ RUN apt-get update \
 VOLUME /tmp
 
 # 复制主机文件至镜像内，复制的目录需放置在 Dockerfile 文件同级目录下
-ADD target/*.jar app.jar
+COPY target/*.jar app.jar
 
 # 容器启动执行命令
 #增大 Docker 内存分配
@@ -170,7 +172,6 @@ CMD java \
     -XX:+UseG1GC \
     -XX:MaxGCPauseMillis=200 \
     -Djava.security.egd=file:/dev/./urandom \
-    -Djdk.internal.platform.disable=true  \
     -jar /app.jar
 
 

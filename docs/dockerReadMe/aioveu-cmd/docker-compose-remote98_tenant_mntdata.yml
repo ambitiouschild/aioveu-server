@@ -369,7 +369,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #        condition: service_healthy
 ##
   gateway:
-    image: aioveu-tenant-gateway:v6.6.6
+    image: aioveu-tenant-gateway:v7.0.1
     container_name: aioveu-tenant-gateway
     #    build:
     #      context: .
@@ -394,7 +394,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - nacos
   ##
   auth:
-    image: aioveu-tenant-auth:v6.6.6
+    image: aioveu-tenant-auth:v7.0.1
     container_name: aioveu-tenant-auth
     #    build:
     #      context: .
@@ -436,7 +436,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - auth
 
 #  lss:
-#    image: aioveu-lss:v6.6.6
+#    image: aioveu-lss:v7.0.1
 #    container_name: aioveu-lss
 #    #    build:
 #    #      context: .
@@ -462,7 +462,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #      - auth
   #
   oms:
-    image: aioveu-tenant-oms:v6.6.6
+    image: aioveu-tenant-oms:v7.0.1
     container_name: aioveu-tenant-oms
     #    ports:
     #      - 8813:8803
@@ -480,7 +480,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - auth
 ##  #
   pms:
-    image: aioveu-tenant-pms:v6.6.6
+    image: aioveu-tenant-pms:v7.0.1
     container_name: aioveu-tenant-pms
     #    ports:
     #      - 8812:8802
@@ -498,7 +498,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - auth
 ##
   sms:
-    image: aioveu-tenant-sms:v6.6.6
+    image: aioveu-tenant-sms:v7.0.1
     container_name: aioveu-tenant-sms
     #    ports:
     #      - 8814:8804
@@ -516,7 +516,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - auth
 ##  #
   ums:
-    image: aioveu-tenant-ums:v6.6.6
+    image: aioveu-tenant-ums:v7.0.1
     container_name: aioveu-tenant-ums
     #    ports:
     #      - 8811:8801
@@ -534,7 +534,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - auth
 ##
   pay:
-    image: aioveu-tenant-pay:v6.6.6
+    image: aioveu-tenant-pay:v7.0.1
     container_name: aioveu-tenant-pay
     #    ports:
     #      - 8811:8801
@@ -552,7 +552,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - auth
 ##
 #  refund:
-#    image: aioveu-tenant-refund:v6.6.6
+#    image: aioveu-tenant-refund:v7.0.1
 #    container_name: aioveu-tenant-refund
 #    #    ports:
 #    #      - 8811:8801
@@ -575,7 +575,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #      - auth
 
 #  registry:
-#    image: aioveu-tenant-registry:v6.6.6
+#    image: aioveu-tenant-registry:v7.0.1
 #    container_name: aioveu-tenant-registry
 #    #    ports:
 #    #      - 8811:8801
