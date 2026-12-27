@@ -6,6 +6,8 @@ networks:
 services:
   portainer:
     image: portainer/portainer-ce:latest
+#  想要中文只能换第三方汉化镜像（如 xulicn/portainer-ce-cn:2.45.2）
+#    image: xulicn/portainer-ce-cn:2.45.2
     container_name: aioveu-tenant-portainer
     restart: unless-stopped
     volumes:
