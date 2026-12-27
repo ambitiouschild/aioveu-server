@@ -318,10 +318,14 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
             , String phoneCode, Long tenantId
     ) {
 
+        log.info("【Ums】完善资料前端表单 memberId:{}, nickName:{},avatarUrl:{}, mobile:{}, phoneCode:{}, tenantId:{}",
+                memberId, nickName,avatarUrl, mobile,phoneCode,tenantId);
+
         // ✅ 关键：phoneCode 优先换真号；换不到再用手输 mobile
         String realMobile = mobile;
-        if (StrUtil.isNotBlank(phoneCode)) {
+        if (StrUtil.isBlank(realMobile) && StrUtil.isNotBlank(phoneCode)) {
             String phoneFromCode = getPhoneByCode(phoneCode, tenantId);
+            log.info("【Ums】phoneCode 优先换真号 phoneFromCode:{}", phoneFromCode);
             if (StrUtil.isNotBlank(phoneFromCode)) {
                 realMobile = phoneFromCode;   // 以微信换到的为准
             }
@@ -332,8 +336,8 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
         uw.eq(UmsMember::getId, memberId);
         if (nickName != null && !nickName.isEmpty()) uw.set(UmsMember::getNickName, nickName);
         if (avatarUrl != null && !avatarUrl.isEmpty()) uw.set(UmsMember::getAvatarUrl, avatarUrl);
-        if (mobile != null && !mobile.isEmpty())      uw.set(UmsMember::getMobile, mobile);
-        log.info("【Ums】完善资料 memberId:{}, nick:{}, mobile:{}", memberId, nickName, mobile);
+        if (realMobile != null && !realMobile.isEmpty())      uw.set(UmsMember::getMobile, realMobile);
+        log.info("【Ums】完善后资料 memberId:{}, nickName:{}, realMobile:{}", memberId, nickName, realMobile);
         return this.update(uw);
     }
 
