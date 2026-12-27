@@ -60,8 +60,11 @@ public class MemberController {
 
         // memberId 从 token 取，不信任前端传的
         Long memberId = JwtSecurityUtils.getMemberId();
+        Long tenantId = JwtSecurityUtils.getTenantId();      // 业务阶段 JWT 有
         boolean result = memberService.completeProfile(
-                memberId, memberCompleteForm.getNickName(), memberCompleteForm.getAvatarUrl(), memberCompleteForm.getMobile());
+                memberId, memberCompleteForm.getNickName(), memberCompleteForm.getAvatarUrl(),
+                memberCompleteForm.getMobile(),memberCompleteForm.getPhoneCode(),tenantId
+        );
         return Result.judge(result);
     }
 

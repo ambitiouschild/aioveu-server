@@ -36,4 +36,6 @@ public class MemberCompleteForm implements Serializable {
     @Schema(description = "头像URL")
     @Size(max=255, message="头像URL长度不能超过255个字符")
     private String avatarUrl;
+
+    private String phoneCode;  // 微信授权code
 }

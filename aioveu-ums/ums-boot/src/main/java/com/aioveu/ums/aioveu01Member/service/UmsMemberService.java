@@ -68,7 +68,13 @@ public interface UmsMemberService extends IService<UmsMember> {
     /**
      * 完善会员资料（昵称/头像/手机号）
      * */
-    boolean completeProfile(Long memberId, String nickName, String avatarUrl, String mobile);
+    boolean completeProfile(Long memberId, String nickName, String avatarUrl, String mobile, String phoneCode, Long tenantId);
+
+
+    /**
+     * 微信换手机号
+     * */
+    String getPhoneByCode(String phoneCode, Long tenantId);
 
     /*
     * 用 openId + tenant_id 查当前用户

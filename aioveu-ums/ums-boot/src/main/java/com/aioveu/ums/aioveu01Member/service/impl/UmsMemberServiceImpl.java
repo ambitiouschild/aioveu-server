@@ -4,11 +4,16 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.StrUtil;
 import com.aioveu.common.core.constant.MemberConstants;
+import com.aioveu.common.core.result.Result;
 import com.aioveu.common.core.result.ResultCode;
 import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.common.security.resource.helper.JwtSecurityUtils;
 import com.aioveu.common.web.exception.BizException;
+import com.aioveu.common.wx.model.vo.WxPhoneDTO;
+import com.aioveu.common.wx.service.WxApiService;
 import com.aioveu.pms.model.vo.ProductHistoryVO;
+import com.aioveu.tenant.api.TenantFeignClient;
+import com.aioveu.tenant.dto.TenantWxAppVo;
 import com.aioveu.ums.aioveu01Member.converter.UmsMemberConverter;
 import com.aioveu.ums.aioveu01Member.mapper.UmsMemberMapper;
 import com.aioveu.ums.aioveu01Member.model.entity.UmsMember;
@@ -79,7 +84,8 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
     private final UmsMemberAddressService addressService;  // 会员地址服务
     // 依赖注入结束
 
-
+    private final WxApiService wxApiService;
+    private final TenantFeignClient tenantFeignClient;
 
     /**
      *   todo  分页查询会员列表（支持按昵称模糊查询）
@@ -308,7 +314,20 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
      * 完善会员资料（昵称/头像/手机号）
      * */
     @Override
-    public boolean completeProfile(Long memberId, String nickName, String avatarUrl, String mobile) {
+    public boolean completeProfile(Long memberId, String nickName, String avatarUrl, String mobile
+            , String phoneCode, Long tenantId
+    ) {
+
+        // ✅ 关键：phoneCode 优先换真号；换不到再用手输 mobile
+        String realMobile = mobile;
+        if (StrUtil.isNotBlank(phoneCode)) {
+            String phoneFromCode = getPhoneByCode(phoneCode, tenantId);
+            if (StrUtil.isNotBlank(phoneFromCode)) {
+                realMobile = phoneFromCode;   // 以微信换到的为准
+            }
+        }
+
+
         LambdaUpdateWrapper<UmsMember> uw = new LambdaUpdateWrapper<>();
         uw.eq(UmsMember::getId, memberId);
         if (nickName != null && !nickName.isEmpty()) uw.set(UmsMember::getNickName, nickName);
@@ -316,6 +335,69 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
         if (mobile != null && !mobile.isEmpty())      uw.set(UmsMember::getMobile, mobile);
         log.info("【Ums】完善资料 memberId:{}, nick:{}, mobile:{}", memberId, nickName, mobile);
         return this.update(uw);
+    }
+
+
+    /**
+     * 微信换手机号
+     * */
+    @Override
+    public String getPhoneByCode(String phoneCode, Long tenantId) {
+        if (StrUtil.isBlank(phoneCode)) {
+            log.warn("【Ums】phoneCode为空, tenantId={}", tenantId);
+            return null;
+        }
+
+        // 1. 按租户取 appId/appSecret
+        TenantWxAppVo wxAppConfig;
+        try {
+            Result<TenantWxAppVo> result = tenantFeignClient.getWxConfigByTenantId(tenantId);
+            if (result == null || result.getData() == null) {
+                log.error("【Ums】租户未配置小程序 appId/secret, tenantId={}", tenantId);
+                return null;
+            }
+            wxAppConfig = result.getData();
+        } catch (Exception e) {
+            log.error("【Ums】查询租户微信配置异常, tenantId={}", tenantId, e);
+            return null;
+        }
+
+        // 2. 调公共模块换手机号
+        WxPhoneDTO phone;
+        try {
+            phone = wxApiService.getPhoneNumber(
+                    phoneCode, wxAppConfig.getWxAppid(), wxAppConfig.getAppSecret());
+        } catch (Exception e) {
+            log.error("【Ums】调用wxApiService换手机号异常, tenantId={}, appid={}",
+                    tenantId, wxAppConfig.getWxAppid(), e);
+            return null;
+        }
+
+        if (phone == null) {
+            log.error("【Ums】换手机号返回null(可能token重试仍失败), tenantId={}, appid={}",
+                    tenantId, wxAppConfig.getWxAppid());
+            return null;
+        }
+
+
+        // 3. watermark 校验：确保 code 是该租户小程序签发的（防跨租户串号/伪造）
+        String wxAppid = wxAppConfig.getWxAppid();
+        if (!wxAppid.equals(phone.getAppid())) {
+            log.error("【Ums】appid不匹配, 拒绝使用. code签发appid={}, 租户appid={}, tenantId={}",
+                    phone.getAppid(), wxAppid, tenantId);
+            return null;   // 校验失败直接拒，不用这个号
+        }
+
+        // 4. 优先用纯号（不带86区号），兜底用 phoneNumber
+        String mobile = StrUtil.blankToDefault(phone.getPurePhoneNumber(), phone.getPhoneNumber());
+        if (StrUtil.isBlank(mobile)) {
+            log.error("【Ums】换号成功但手机号为空, tenantId={}, appid={}", tenantId, wxAppid);
+            return null;
+        }
+
+        log.info("【Ums】code换手机号成功, tenantId={}, mobile={}", tenantId, mobile);
+        return mobile;
+
     }
 
     /**
