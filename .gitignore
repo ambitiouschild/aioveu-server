@@ -47,3 +47,4 @@ build/
 
 docs/docker
 docs/ReadMe
+logs/*.log
