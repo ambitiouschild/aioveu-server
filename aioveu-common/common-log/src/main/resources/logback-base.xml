@@ -72,6 +72,8 @@
     <logger name="org.springframework.cache" level="INFO"/>
     <logger name="org.springframework.security" level="WARN"/>
 
+    <logger name="org.springframework.web.servlet" level="INFO"/>
+
     <!-- ⚠️ Nacos：统一压到 WARN，子 logger 不再放开，避免配置明文(含密码)被打 -->
     <logger name="com.alibaba.nacos" level="WARN"/>
     <logger name="com.alibaba.cloud.nacos" level="WARN"/>

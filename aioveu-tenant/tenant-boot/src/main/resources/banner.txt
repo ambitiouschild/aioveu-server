@@ -78,3 +78,6 @@ Spring Boot Version: ${spring-boot.version}${spring-boot.formatted-version}
 AIOVEU官网： https://aioveu.com/
 版权所属： 可我不敌可爱
 ${AnsiColor.BRIGHT_BLUE}
+
+
+${AnsiColor.DEFAULT}
