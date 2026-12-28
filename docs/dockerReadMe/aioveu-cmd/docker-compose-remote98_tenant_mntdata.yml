@@ -385,6 +385,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-gateway/logs:/data/logs/aioveu-tenant-gateway
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-gateway   # ← 告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     ports:
       - 6799:6699
@@ -408,6 +410,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-auth/logs:/data/logs/aioveu-tenant-auth
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-auth   # ← 告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
       - aioveu-tenant
@@ -431,6 +435,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - /mnt/data/aioveu-tenant/aioveu-tenant/logs:/data/logs/aioveu-tenant
     cpus: '1'
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - LOGGING_FILE_PATH=/data/logs/aioveu-tenant   # ← 告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
       - aioveu-tenant
@@ -477,6 +483,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-oms/logs:/data/logs/aioveu-tenant-oms
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-oms   # ← 告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
       - aioveu-tenant
@@ -497,6 +505,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-pms/logs:/data/logs/aioveu-tenant-pms
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-pms   # ← 告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
       - aioveu-tenant
@@ -517,6 +527,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-sms/logs:/data/logs/aioveu-tenant-sms
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-sms   # ← 告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
       - aioveu-tenant
@@ -537,6 +549,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-ums/logs:/data/logs/aioveu-tenant-ums
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-ums   # ← 告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
       - aioveu-tenant
@@ -557,6 +571,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-pay/logs:/data/logs/aioveu-tenant-pay
     environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-pay   # ← 告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
       - aioveu-tenant
