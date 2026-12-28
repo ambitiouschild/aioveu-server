@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- ① 本服务身份（只改这两行） -->
+    <property name="APP_NAME" value="aioveu-tenant-pms"/>
+    <property name="LOG_PATH" value="${logging.file.path:-/data/logs/${APP_NAME}}"/>
+
+    <!-- ② 引入公共配置 -->
+    <include resource="logback-base.xml"/>
+
+    <!-- ③ 本服务差异 logger（可选） -->
+    <logger name="com.aioveu.pms" level="DEBUG"/>
+
+    <!-- ④ root：生产异步，开发控制台 -->
+    <springProfile name="prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ASYNC_FILE"/>
+            <appender-ref ref="ASYNC_ERROR"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="!prod">
+        <root level="DEBUG">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ASYNC_FILE"/>
+        </root>
+    </springProfile>
+</configuration>

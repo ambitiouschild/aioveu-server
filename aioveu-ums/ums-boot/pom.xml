@@ -90,6 +90,11 @@
             <artifactId>common-wx</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.aioveu</groupId>
+            <artifactId>common-log</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>

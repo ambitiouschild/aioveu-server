@@ -382,6 +382,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #      NACOS_GROUP: AIOVEU_GROUP
     mem_limit: 2g
     cpus: '1'
+    volumes:
+      - /mnt/data/aioveu-tenant/aioveu-tenant-gateway/logs:/data/logs/aioveu-tenant-gateway
     environment:
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     ports:
@@ -403,6 +405,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      - 9898:9000
     mem_limit: 2g
     cpus: '1'
+    volumes:
+      - /mnt/data/aioveu-tenant/aioveu-tenant-auth/logs:/data/logs/aioveu-tenant-auth
     environment:
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
@@ -415,7 +419,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #  #
 #
   tenant:
-    image: aioveu-tenant:v6.7.0
+    image: aioveu-tenant:v7.0.1
     container_name: aioveu-tenant
     #    build:
     #      context: .
@@ -423,6 +427,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #    ports:
     #      - 9999:9999
     mem_limit: 2g
+    volumes:
+      - /mnt/data/aioveu-tenant/aioveu-tenant/logs:/data/logs/aioveu-tenant
     cpus: '1'
     environment:
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
@@ -468,6 +474,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      - 8813:8803
     mem_limit: 2g
     cpus: '1'
+    volumes:
+      - /mnt/data/aioveu-tenant/aioveu-tenant-oms/logs:/data/logs/aioveu-tenant-oms
     environment:
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
@@ -486,6 +494,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      - 8812:8802
     mem_limit: 2g
     cpus: '1'
+    volumes:
+      - /mnt/data/aioveu-tenant/aioveu-tenant-pms/logs:/data/logs/aioveu-tenant-pms
     environment:
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
@@ -504,6 +514,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      - 8814:8804
     mem_limit: 2g
     cpus: '1'
+    volumes:
+      - /mnt/data/aioveu-tenant/aioveu-tenant-sms/logs:/data/logs/aioveu-tenant-sms
     environment:
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
@@ -522,6 +534,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      - 8811:8801
     mem_limit: 2g
     cpus: '1'
+    volumes:
+      - /mnt/data/aioveu-tenant/aioveu-tenant-ums/logs:/data/logs/aioveu-tenant-ums
     environment:
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:
@@ -540,6 +554,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      - 8811:8801
     mem_limit: 2g
     cpus: '1'
+    volumes:
+      - /mnt/data/aioveu-tenant/aioveu-tenant-pay/logs:/data/logs/aioveu-tenant-pay
     environment:
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     networks:

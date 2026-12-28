@@ -42,6 +42,7 @@
         <module>common-security-resource</module>
         <module>common-security-tenant</module>
         <module>common-wx</module>
+        <module>common-log</module>
     </modules>
 
     <properties>

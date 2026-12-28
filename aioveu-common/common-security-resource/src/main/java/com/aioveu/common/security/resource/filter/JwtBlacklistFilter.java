@@ -1,7 +1,6 @@
 package com.aioveu.common.security.resource.filter;
 
 import com.aioveu.common.core.TokenManager.service.TokenManagerService;
-import com.aioveu.common.security.core.config.property.SecurityFilterOrders;
 import com.aioveu.common.security.resource.config.property.ResourceSecurityProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -9,7 +8,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.Ordered;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -59,7 +57,7 @@ public class JwtBlacklistFilter extends OncePerRequestFilter {
 
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        log.error("【JwtBlacklistFilter】🔴 JWT Filter 之前 auth = {}", authentication);
+        log.debug("【JwtBlacklistFilter】🔴 JWT Filter 之前 auth = {}", authentication);
 
         // 1️只处理 JWT 认证请求
         //只要你带了 Authorization Header，它就一定查黑名单
@@ -100,8 +98,8 @@ public class JwtBlacklistFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         AntPathMatcher matcher = new AntPathMatcher();
 
-        log.error("【JwtBlacklistFilter】🚨 WHITELIST PATHS = {}", resourceSecurityProperties.getWhitelistPaths());
-        log.error("【JwtBlacklistFilter】🚨 Request URI = {}", request.getRequestURI());
+        log.debug("【JwtBlacklistFilter】🚨 WHITELIST PATHS = {}", resourceSecurityProperties.getWhitelistPaths());
+        log.debug("【JwtBlacklistFilter】🚨 Request URI = {}", request.getRequestURI());
 
         return resourceSecurityProperties.getWhitelistPaths().stream()
                 .anyMatch(path -> matcher.match(path, request.getRequestURI()));

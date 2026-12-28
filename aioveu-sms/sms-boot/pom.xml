@@ -92,6 +92,11 @@
             <artifactId>common-apidoc</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.aioveu</groupId>
+            <artifactId>common-log</artifactId>
+        </dependency>
+
     </dependencies>
 
     <build>

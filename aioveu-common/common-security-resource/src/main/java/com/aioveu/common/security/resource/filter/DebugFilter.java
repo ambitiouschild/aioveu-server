@@ -22,11 +22,11 @@ public class DebugFilter extends OncePerRequestFilter {
 
         Authentication auth =
                 SecurityContextHolder.getContext().getAuthentication();
-        log.error("✅ DEBUG FILTER ACTIVE, URI={}", request.getRequestURI());
-        log.info("🚨 DEBUG FILTER");
-        log.info("URI: " + request.getRequestURI());
-        log.info("Authorization: " + request.getHeader("Authorization"));
-        log.info("Authentication: " + auth);
+        log.debug("✅ DEBUG FILTER ACTIVE, URI={}", request.getRequestURI());
+        log.debug("🚨 DEBUG FILTER");
+        log.debug("URI: " + request.getRequestURI());
+        log.debug("Authorization: " + request.getHeader("Authorization"));
+        log.debug("Authentication: " + auth);
 
         chain.doFilter(request, response);
     }

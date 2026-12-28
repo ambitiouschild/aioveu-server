@@ -102,6 +102,11 @@
 
         <dependency>
             <groupId>com.aioveu</groupId>
+            <artifactId>common-log</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.aioveu</groupId>
             <artifactId>common-event</artifactId>
             <version>${common-event.version}</version>
         </dependency>

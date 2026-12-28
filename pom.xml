@@ -296,6 +296,12 @@
 
         <dependency>
             <groupId>com.aioveu</groupId>
+            <artifactId>common-log</artifactId>
+            <version>${project.version}</version>  <!-- 或写死 1.0-SNAPSHOT -->
+        </dependency>
+
+        <dependency>
+            <groupId>com.aioveu</groupId>
             <artifactId>system-api</artifactId>
             <version>${project.version}</version>
         </dependency>
