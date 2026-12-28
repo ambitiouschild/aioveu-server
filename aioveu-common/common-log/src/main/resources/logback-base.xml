@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <included>
     <!-- 若各服务未定义 APP_NAME/LOG_PATH，给个兜底 -->
-    <property name="LOG_PATH" value="${logging.file.path:-/data/logs/${APP_NAME:-aioveu-app}}"/>
+    <property name="LOG_PATH" value="${logging.file.path:-./logs/${APP_NAME}}"/>
     <property name="APP_NAME" value="${APP_NAME:-aioveu-app}"/>
 
     <!-- 控制台 -->
