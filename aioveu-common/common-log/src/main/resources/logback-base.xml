@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <included>
-    <!-- 若各服务未定义 APP_NAME/LOG_PATH，给个兜底 -->
-    <property name="LOG_PATH" value="${logging.file.path:-./logs/${APP_NAME}}"/>
+    <!-- ⚠️ 顺序：先 APP_NAME，再 LOG_PATH（否则 ${APP_NAME} 解析为空） -->
     <property name="APP_NAME" value="${APP_NAME:-aioveu-app}"/>
+    <property name="LOG_PATH" value="${logging.file.path:-./logs/${APP_NAME}}"/>
 
     <!-- 控制台 -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
@@ -59,26 +59,33 @@
         <includeCallerData>false</includeCallerData>
     </appender>
 
-    <!-- 通用 logger：压制框架噪音（各服务可覆盖） -->
-    <logger name="org.springframework.security" level="WARN"/>
+    <!-- ========== 框架降噪（生产/本地通用） ========== -->
+    <!-- Spring 框架启动噪音 -->
+    <logger name="org.springframework.boot" level="INFO"/>
+    <logger name="org.springframework.context" level="INFO"/>
+    <logger name="org.springframework.beans" level="INFO"/>
+    <logger name="org.springframework.core" level="INFO"/>
     <logger name="org.springframework.web" level="INFO"/>
-    <logger name="org.apache.catalina" level="WARN"/>
-    <logger name="com.zaxxer.hikari" level="WARN"/>
-    <logger name="org.hibernate" level="WARN"/>
-    <!-- Nacos 心跳刷屏治理 -->
-    <logger name="com.alibaba.nacos" level="ERROR"/>  <!-- 极端降噪，只留错误 -->
-    <logger name="com.alibaba.nacos.client.naming" level="WARN"/>
-    <logger name="c.a.n.s.i.grpc.naming" level="WARN"/>
+    <logger name="org.springframework.web.servlet.HandlerMapping.Mappings" level="WARN"/>
+    <logger name="org.springframework.data" level="INFO"/>
+    <logger name="org.springframework.data.convert.CustomConversions" level="WARN"/>
+    <logger name="org.springframework.cache" level="INFO"/>
+    <logger name="org.springframework.security" level="WARN"/>
 
-    <!-- Seata 心跳 -->
+    <!-- ⚠️ Nacos：统一压到 WARN，子 logger 不再放开，避免配置明文(含密码)被打 -->
+    <logger name="com.alibaba.nacos" level="WARN"/>
+    <logger name="com.alibaba.cloud.nacos" level="WARN"/>
+
+    <!-- Seata / Redisson / Netty 心跳 -->
     <logger name="io.seata" level="WARN"/>
-
-    <!-- Redisson 心跳 -->
     <logger name="org.redisson" level="WARN"/>
-
-    <!-- Netty（Nacos gRPC 底层） -->
     <logger name="io.netty" level="WARN"/>
 
-    <!-- 你那堆安全 Filter 默认 WARN（关键：治理你之前的 ERROR 刷屏） -->
+    <!-- 连接池 / ORM -->
+    <logger name="com.zaxxer.hikari" level="WARN"/>
+    <logger name="org.hibernate" level="WARN"/>
+    <logger name="org.apache.catalina" level="WARN"/>
+
+    <!-- 你那堆安全 Filter 默认 WARN（治理 ERROR 刷屏） -->
     <logger name="com.aioveu.common.security" level="WARN"/>
 </included>
