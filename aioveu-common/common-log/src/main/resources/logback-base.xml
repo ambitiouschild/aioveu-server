@@ -65,6 +65,19 @@
     <logger name="org.apache.catalina" level="WARN"/>
     <logger name="com.zaxxer.hikari" level="WARN"/>
     <logger name="org.hibernate" level="WARN"/>
+    <!-- Nacos 心跳刷屏治理 -->
+    <logger name="com.alibaba.nacos" level="ERROR"/>  <!-- 极端降噪，只留错误 -->
+    <logger name="com.alibaba.nacos.client.naming" level="WARN"/>
+    <logger name="c.a.n.s.i.grpc.naming" level="WARN"/>
+
+    <!-- Seata 心跳 -->
+    <logger name="io.seata" level="WARN"/>
+
+    <!-- Redisson 心跳 -->
+    <logger name="org.redisson" level="WARN"/>
+
+    <!-- Netty（Nacos gRPC 底层） -->
+    <logger name="io.netty" level="WARN"/>
 
     <!-- 你那堆安全 Filter 默认 WARN（关键：治理你之前的 ERROR 刷屏） -->
     <logger name="com.aioveu.common.security" level="WARN"/>
