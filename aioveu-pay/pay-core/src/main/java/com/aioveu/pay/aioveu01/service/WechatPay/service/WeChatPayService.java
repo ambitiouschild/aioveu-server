@@ -16,6 +16,18 @@ import com.aioveu.pay.model.aioveuPayment.request.PaymentRequestPayToTPPDTO;
 
 public interface WeChatPayService {
 
+
+
+    /**
+     * 判断租户是否配置了微信支付（只判断，不抛异常）
+     */
+    boolean isConfigured(Long tenantId);
+
+    /**
+     * 判断租户+appId是否配置了微信支付（只判断，不抛异常）
+     */
+    boolean isConfigured(Long tenantId, String appId);
+
     /**
      * JSAPI支付（小程序/公众号）
      */

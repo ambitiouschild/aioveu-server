@@ -4,27 +4,19 @@ import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.common.web.exception.BizException;
 import com.aioveu.pay.aioveu03PayConfigWechat.model.entity.PayConfigWechat;
 import com.aioveu.pay.aioveu03PayConfigWechat.service.PayConfigWechatService;
-import com.alipay.api.internal.util.file.FileUtils;
-import com.alipay.api.internal.util.file.IOUtils;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import jakarta.annotation.PostConstruct;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.ehcache.impl.internal.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @ClassName: WechatPayConfig
@@ -116,10 +108,16 @@ public class WeChatPayConfig {
             // 缓存所有配置
             for (PayConfigWechat config : configs) {
                 String cacheKey = buildCacheKey(config);
+
+                if (cacheKey == null) {
+                    continue;
+                }
+
                 configCache.put(cacheKey, config);
                 log.info("【WeChatPayConfig】加载配置: 租户ID={}, 应用ID={}, 商户号={}",
                         config.getTenantId(), config.getAppId(), config.getMchId());
             }
+            log.info("【WeChatPayConfig】缓存加载完成，共{}条，keys={}", configCache.size(), configCache.keySet());
 
             // 设置默认配置（可以按业务规则选择，比如第一个或标记为默认的）
             currentConfig = configs.isEmpty() ? null : configs.get(0);
@@ -179,6 +177,50 @@ public class WeChatPayConfig {
 
 
     /**
+     * 判断租户是否配置了微信支付（只判断，不抛异常）
+     */
+    public boolean exists(Long tenantId) {
+        if (tenantId == null) {
+            return false;
+        }
+
+        String prefix = tenantId + ":";
+        log.warn("【DEBUG-exists】tenantId={}, prefix={}, 缓存所有key={}",
+                tenantId, prefix, configCache.keySet());
+        boolean result = configCache.keySet().stream().anyMatch(key -> key.startsWith(prefix));
+        log.warn("【DEBUG-exists】结果={}", result);
+        return result;
+    }
+
+    /**
+     * 判断租户+appId是否配置了微信支付（只判断，不抛异常）
+     */
+    public boolean exists(Long tenantId, String appId) {
+        if (tenantId == null || StringUtils.isBlank(appId)) {
+            return false;
+        }
+        return configCache.containsKey(tenantId + ":" + appId);
+    }
+
+    /**
+     * 安全获取租户配置（不抛异常，返回null表示未配置）
+     */
+    public PayConfigWechat getConfigByTenantIdSafe(Long tenantId) {
+        if (tenantId == null) {
+            return null;
+        }
+        String prefix = tenantId + ":";
+        return configCache.entrySet().stream()
+                .filter(e -> e.getKey().startsWith(prefix))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse(null);
+    }
+
+
+
+
+    /**
      * 获取默认配置
      */
     public PayConfigWechat getDefaultConfig() {
@@ -196,6 +238,12 @@ public class WeChatPayConfig {
      * 构建缓存key
      */
     private String buildCacheKey(PayConfigWechat config) {
+
+        if (config == null || config.getTenantId() == null || StringUtils.isBlank(config.getAppId())) {
+            log.warn("【WeChatPayConfig】配置数据异常，跳过缓存: {}", config);
+            return null;
+        }
+
         return config.getTenantId() + ":" + config.getAppId();
     }
 

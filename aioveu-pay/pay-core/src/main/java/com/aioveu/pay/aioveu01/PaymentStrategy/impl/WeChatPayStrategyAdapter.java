@@ -1,6 +1,8 @@
 package com.aioveu.pay.aioveu01.PaymentStrategy.impl;
 
 import com.aioveu.common.core.enums.pay.PaymentMethodEnum;
+import com.aioveu.common.core.tenant.TenantContextHolder;
+import com.aioveu.common.web.exception.BizException;
 import com.aioveu.pay.aioveu01.PaymentStrategy.PaymentStrategy;
 import com.aioveu.pay.aioveu01.converter.PayQueryResultConverter;
 import com.aioveu.pay.aioveu01.service.WechatPay.service.WeChatPayService;
@@ -10,6 +12,7 @@ import com.aioveu.pay.model.aioveuPayment.PaymentCallbackDTO;
 import com.aioveu.pay.model.aioveuPayment.PaymentParamsVO;
 import com.aioveu.pay.model.aioveuPayment.RefundRequestDTO;
 import com.aioveu.pay.model.aioveuPayment.request.PaymentRequestPayToTPPDTO;
+import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -41,6 +44,37 @@ public class WeChatPayStrategyAdapter implements PaymentStrategy {
     @Override
     public PaymentParamsVO appPay(String paymentNo, PaymentRequestPayToTPPDTO request) {
 
+        // ✅ 1. 先拿租户ID（按你项目实际字段）
+        Long tenantIdFromRequest = request.getTenantId();
+        log.info("【微信支付策略适配器】租户tenantIdFromRequest:{}",tenantIdFromRequest);
+
+        // ✅ 租户从上下文拿（不是 request）
+        Long tenantIdFromContext = TenantContextHolder.getTenantId();
+        log.info("【微信支付策略适配器】租户tenantIdFromContext:{}",tenantIdFromContext);
+        if (tenantIdFromContext == null) {
+            throw new BizException("无法获取当前租户");
+        }
+
+        // ✅ appId：请求有就用请求的，没有就走"只校验租户"
+        String appIdFromRequest = request.getAppId();
+        log.info("【微信支付策略适配器】appIdFromRequest:{}",appIdFromRequest);
+
+        // ✅ 2. 提前校验微信支付配置（关键）
+
+        if (StringUtils.isNotBlank(appIdFromRequest)) {
+            // 精确校验：租户 + appId
+            if (!weChatPayService.isConfigured(tenantIdFromContext, appIdFromRequest)) {
+                log.warn("【微信支付】租户tenantIdFromContext[{}] appIdFromRequest[{}]未配置微信支付，paymentNo={}",
+                        tenantIdFromContext, appIdFromRequest, paymentNo);
+                throw new BizException("当前租户未开通微信支付");
+            }
+        } else {
+            // 兜底：只校验租户
+            if (!weChatPayService.isConfigured(tenantIdFromContext)) {
+                log.warn("【微信支付】租户tenantIdFromContext[{}]未配置微信支付，paymentNo={}", tenantIdFromContext, paymentNo);
+                throw new BizException("当前租户未开通微信支付");
+            }
+        }
 
         //如果现有的 WechatPayService已经支持多种支付方式（JSAPI、APP、Native、H5），可以这样增强
         // 根据请求类型调用不同的支付方法

@@ -126,8 +126,21 @@ public class WeChatPayServiceImpl implements WeChatPayService {
 //        log.info("【wechatPayConfig】直接从配置创建SDK配置sdkConfig:{}",sdkConfig);
     }
 
+    /**
+     * 判断租户是否配置了微信支付（只判断，不抛异常）
+     */
+    @Override
+    public boolean isConfigured(Long tenantId) {
+        return wechatPayConfig.exists(tenantId);
+    }
 
-
+    /**
+     * 判断租户+appId是否配置了微信支付（只判断，不抛异常）
+     */
+    @Override
+    public boolean isConfigured(Long tenantId, String appId) {
+        return wechatPayConfig.exists(tenantId,appId);
+    }
 
 
     /**
