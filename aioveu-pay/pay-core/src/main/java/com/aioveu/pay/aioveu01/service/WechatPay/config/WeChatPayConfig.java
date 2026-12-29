@@ -2,6 +2,7 @@ package com.aioveu.pay.aioveu01.service.WechatPay.config;
 
 import com.aioveu.common.core.tenant.TenantContextHolder;
 import com.aioveu.common.web.exception.BizException;
+import com.aioveu.pay.aioveu01.service.WechatPay.service.PayConfigCacheService;
 import com.aioveu.pay.aioveu03PayConfigWechat.model.entity.PayConfigWechat;
 import com.aioveu.pay.aioveu03PayConfigWechat.service.PayConfigWechatService;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
@@ -38,14 +39,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Configuration
-@Data
 public class WeChatPayConfig {
 
     @Autowired
     private PayConfigWechatService payConfigWechatService;
 
-    // 缓存数据库中的配置
-    private final Map<String, PayConfigWechat> configCache = new ConcurrentHashMap<>();
+    // 换成：注入缓存抽象层
+    private final PayConfigCacheService payConfigCacheService;
 
     /**
      * 是否启用微信支付
@@ -71,6 +71,12 @@ public class WeChatPayConfig {
      *               3.多租户插件在初始化时执行查询，租户ID为null
      *               在初始化时（@PostConstruct），让多租户插件忽略pay_config_wechat表的租户过滤，这样就能查询到所有租户的配置。
      */
+
+    @Autowired
+    public WeChatPayConfig(PayConfigCacheService payConfigCacheService) {
+        this.payConfigCacheService = payConfigCacheService;
+    }
+
     @PostConstruct
     public void init() {
         try {
@@ -84,6 +90,27 @@ public class WeChatPayConfig {
     }
 
     /**
+     * 是否启用微信支付
+     */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /**
+     * 判断指定租户是否启用了微信支付（全局启用 && 该租户有配置）
+     */
+    public boolean isEnabled(Long tenantId) {
+        if (!enabled) {
+            return false;
+        }
+        if (tenantId == null) {
+            return false;
+        }
+        return exists(tenantId);
+    }
+
+
+    /**
      * 从数据库加载配置
      */
     public synchronized void loadConfigFromDatabase() {
@@ -91,20 +118,19 @@ public class WeChatPayConfig {
 
             TenantContextHolder.setIgnoreTenant(true);
 
-            // 清空缓存
-            configCache.clear();
-
             // 查询所有启用的微信支付配置
             List<PayConfigWechat> configs = payConfigWechatService.listEnabledConfigs();
 
-            log.info("【WeChatPayConfigFromSQL】查询所有启用的微信支付配置：{}",configs);
+            log.debug("【WeChatPayConfigFromSQL】查询所有启用的微信支付配置：{}",configs);
 
             if (CollectionUtils.isEmpty(configs)) {
                 log.warn("【WeChatPayConfig】数据库中没有启用的微信支付配置");
-                enabled = false;
-                return;
+                enabled = payConfigCacheService.size() > 0;   // 有旧缓存就算启用
+                return;   // ✅ 查空不清缓存，直接返回
             }
 
+            // 改成：先收集到Map，最后一次性 putAll
+            Map<String, PayConfigWechat> newCache = new ConcurrentHashMap<>();
             // 缓存所有配置
             for (PayConfigWechat config : configs) {
                 String cacheKey = buildCacheKey(config);
@@ -112,12 +138,12 @@ public class WeChatPayConfig {
                 if (cacheKey == null) {
                     continue;
                 }
-
-                configCache.put(cacheKey, config);
+                newCache.put(cacheKey, config);
                 log.info("【WeChatPayConfig】加载配置: 租户ID={}, 应用ID={}, 商户号={}",
                         config.getTenantId(), config.getAppId(), config.getMchId());
             }
-            log.info("【WeChatPayConfig】缓存加载完成，共{}条，keys={}", configCache.size(), configCache.keySet());
+            payConfigCacheService.putAll(newCache);   // ← 交给缓存层
+            log.info("【WeChatPayConfig】缓存加载完成，共{}条，keys={}", payConfigCacheService.size(), payConfigCacheService.keys());
 
             // 设置默认配置（可以按业务规则选择，比如第一个或标记为默认的）
             currentConfig = configs.isEmpty() ? null : configs.get(0);
@@ -125,11 +151,12 @@ public class WeChatPayConfig {
 //            currentConfig = configs.getConfig(0);
             enabled = true;
 
-            log.info("【WeChatPayConfig】从数据库加载配置成功，共{}个配置", configs.size());
+            log.info("【WeChatPayConfig】缓存加载完成，共{}条，keys：{}",
+                    payConfigCacheService.size(), payConfigCacheService.keys());
 
         } catch (Exception e) {
-            log.error("【WeChatPayConfig】从数据库加载配置失败", e);
-            enabled = false;
+            log.error("【WeChatPayConfig】加载配置失败，保留旧缓存", e);
+            // ✅ 异常也不清缓存
         }finally {
             TenantContextHolder.setIgnoreTenant(false);
         }
@@ -144,9 +171,7 @@ public class WeChatPayConfig {
             throw new BizException("tenantId 或 appId 不能为空");
         }
 
-        String cacheKey = tenantId + ":" + appId;
-
-        PayConfigWechat currentConfig = configCache.get(cacheKey);
+        PayConfigWechat currentConfig = payConfigCacheService.get(tenantId, appId);
         if (currentConfig == null) {
             throw new BizException(
                     "微信支付配置不存在: tenantId=" + tenantId + ", appId=" + appId
@@ -164,11 +189,8 @@ public class WeChatPayConfig {
             throw new BizException("tenantId 不能为空");
         }
 
-        String prefix = tenantId + ":";
-
-        return configCache.entrySet().stream()
-                .filter(e -> e.getKey().startsWith(prefix))
-                .map(Map.Entry::getValue)
+        return payConfigCacheService.getByTenantId(tenantId)
+                .stream()
                 .findFirst()
                 .orElseThrow(() ->
                         new BizException("租户[" + tenantId + "]未配置微信支付")
@@ -180,44 +202,15 @@ public class WeChatPayConfig {
      * 判断租户是否配置了微信支付（只判断，不抛异常）
      */
     public boolean exists(Long tenantId) {
-        if (tenantId == null) {
-            return false;
-        }
-
-        String prefix = tenantId + ":";
-        log.warn("【DEBUG-exists】tenantId={}, prefix={}, 缓存所有key={}",
-                tenantId, prefix, configCache.keySet());
-        boolean result = configCache.keySet().stream().anyMatch(key -> key.startsWith(prefix));
-        log.warn("【DEBUG-exists】结果={}", result);
-        return result;
+        return payConfigCacheService.exists(tenantId);
     }
 
     /**
      * 判断租户+appId是否配置了微信支付（只判断，不抛异常）
      */
     public boolean exists(Long tenantId, String appId) {
-        if (tenantId == null || StringUtils.isBlank(appId)) {
-            return false;
-        }
-        return configCache.containsKey(tenantId + ":" + appId);
+        return payConfigCacheService.exists(tenantId, appId);
     }
-
-    /**
-     * 安全获取租户配置（不抛异常，返回null表示未配置）
-     */
-    public PayConfigWechat getConfigByTenantIdSafe(Long tenantId) {
-        if (tenantId == null) {
-            return null;
-        }
-        String prefix = tenantId + ":";
-        return configCache.entrySet().stream()
-                .filter(e -> e.getKey().startsWith(prefix))
-                .map(Map.Entry::getValue)
-                .findFirst()
-                .orElse(null);
-    }
-
-
 
 
     /**
@@ -397,7 +390,7 @@ public class WeChatPayConfig {
     /**
      * 转换为微信支付SDK需要的Config
      */
-    public com.wechat.pay.java.core.Config toSdkConfig() {
+    public com.wechat.pay.java.core.Config toSdkConfigWithTenantId() {
 
 
         // 1. 从上下文拿租户
@@ -423,15 +416,15 @@ public class WeChatPayConfig {
                 throw new RuntimeException("【WeChatPayConfig】微信支付配置未初始化");
             }
 
-            log.info("【WeChatPayConfig】创建SDK配置，商户号: {}, 应用ID: {}, APIv3 密钥: {}, 商户证书序列号: {}",
-                    getMchId(), getAppId(), getApiV3Key(), getMchSerialNo());
+            log.debug("【WeChatPayConfig】currentConfig创建SDK配置，currentConfig商户号: {}, currentConfig应用ID: {}",
+                    currentConfig.getMchId(), currentConfig.getAppId());
 
-            // 验证必要参数
-            if (StringUtils.isEmpty(getMchSerialNo())) {
+            // 验证必要参数 ✅ 校验用 currentConfig
+            if (StringUtils.isEmpty(currentConfig.getMchSerialNo())) {
                 throw new IllegalArgumentException("【WeChatPayConfig】商户证书序列号(mch-serial-no)不能为空");
             }
 
-            String privateKey = getPrivateKey();
+            String privateKey = currentConfig.getPrivateKey();
             if (StringUtils.isBlank(privateKey)) {
                 throw new IllegalArgumentException("【WeChatPayConfig】商户私钥不能为空");
             }
@@ -443,13 +436,14 @@ public class WeChatPayConfig {
             validatePrivateKey(privateKey);
 
             // 创建配置
+            // ✅ build 全部用 currentConfig，不要用 getMchId()/getPrivateKey() 这些成员getter
             return new com.wechat.pay.java.core.RSAPublicKeyConfig.Builder()
-                    .merchantId(getMchId())     // 商户号
-                    .privateKey(privateKey)   // 商户私钥
-                    .publicKeyId(getWechatpayPublicKeyId())          // 公钥ID
-                    .publicKey(getWechatpayPublicKey())    // 公钥
-                    .merchantSerialNumber(getMchSerialNo())  // 商户证书序列号
-                    .apiV3Key(getApiV3Key())   // apiV3Key
+                    .merchantId(currentConfig.getMchId())     // 商户号
+                    .privateKey(currentConfig.getPrivateKey())   // 商户私钥
+                    .publicKeyId(currentConfig.getWechatpayPublicKeyId())         // 公钥ID
+                    .publicKey(currentConfig.getWechatpayPublicKey())    // 公钥
+                    .merchantSerialNumber(currentConfig.getMchSerialNo())  // 商户证书序列号
+                    .apiV3Key(currentConfig.getApiV3Key())   // apiV3Key
                     .build();
 
         } catch (Exception e) {
@@ -525,7 +519,7 @@ public class WeChatPayConfig {
 //            throw new RuntimeException("【WeChatPayConfig】私钥格式错误：检测到PKCS#1格式，需要PKCS#8格式");
 //        }
 
-        log.info("【WeChatPayConfig】私钥格式验证通过，长度: {}", privateKey.length());
+        log.debug("【WeChatPayConfig】私钥格式验证通过，长度: {}", privateKey.length());
     }
 
     /**
@@ -556,26 +550,6 @@ public class WeChatPayConfig {
         }
 
         return privateKey;
-    }
-
-
-    public PayConfigWechat getConfigByCurrentTenant(String appId) {
-        Long tenantId = TenantContextHolder.getTenantId();
-        if (tenantId == null) {
-            throw new BizException("【WeChatPayConfig】租户上下文为空");
-        }
-        if (StringUtils.isBlank(appId)) {
-            throw new BizException("【WeChatPayConfig】appId 不能为空");
-        }
-
-        String key = tenantId + ":" + appId;
-        PayConfigWechat cfg = configCache.get(key);
-        if (cfg == null) {
-            throw new BizException(
-                    "租户[" + tenantId + "] appId[" + appId + "] 未配置微信支付"
-            );
-        }
-        return cfg;
     }
 
 

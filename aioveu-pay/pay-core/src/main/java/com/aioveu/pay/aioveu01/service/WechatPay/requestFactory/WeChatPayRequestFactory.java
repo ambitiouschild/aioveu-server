@@ -1,8 +1,7 @@
 package com.aioveu.pay.aioveu01.service.WechatPay.requestFactory;
 
-import com.aioveu.pay.aioveu01.service.WechatPay.config.WeChatPayConfig;
+import com.aioveu.pay.aioveu03PayConfigWechat.model.entity.PayConfigWechat;
 import com.aioveu.pay.model.aioveuPayment.request.PaymentRequestPayToTPPDTO;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -36,7 +35,7 @@ public class WeChatPayRequestFactory {
      * 创建JSAPI支付请求  构建JSAPI预支付请求
      */
     public com.wechat.pay.java.service.payments.jsapi.model.PrepayRequest createJsapiRequest(
-            PaymentRequestPayToTPPDTO request, WeChatPayConfig config) {
+            PaymentRequestPayToTPPDTO request, PayConfigWechat config) {
         com.wechat.pay.java.service.payments.jsapi.model.PrepayRequest prepayRequest =
                 new com.wechat.pay.java.service.payments.jsapi.model.PrepayRequest();
 
@@ -65,7 +64,7 @@ public class WeChatPayRequestFactory {
      * 创建APP支付请求   构建App预支付请求
      */
     public com.wechat.pay.java.service.payments.app.model.PrepayRequest createAppRequest(
-            PaymentRequestPayToTPPDTO request, WeChatPayConfig config) {
+            PaymentRequestPayToTPPDTO request, PayConfigWechat config) {
         com.wechat.pay.java.service.payments.app.model.PrepayRequest prepayRequest =
                 new com.wechat.pay.java.service.payments.app.model.PrepayRequest();
 
@@ -84,7 +83,7 @@ public class WeChatPayRequestFactory {
      * 创建Native支付请求  构建Native预支付请求
      */
     public com.wechat.pay.java.service.payments.nativepay.model.PrepayRequest createNativeRequest(
-            PaymentRequestPayToTPPDTO request, WeChatPayConfig config) {
+            PaymentRequestPayToTPPDTO request, PayConfigWechat config) {
         com.wechat.pay.java.service.payments.nativepay.model.PrepayRequest prepayRequest =
                 new com.wechat.pay.java.service.payments.nativepay.model.PrepayRequest();
 
@@ -103,7 +102,7 @@ public class WeChatPayRequestFactory {
      * 创建H5支付请求  构建H5预支付请求
      */
     public com.wechat.pay.java.service.payments.h5.model.PrepayRequest createH5Request(
-            PaymentRequestPayToTPPDTO request, WeChatPayConfig config) {
+            PaymentRequestPayToTPPDTO request, PayConfigWechat config) {
         com.wechat.pay.java.service.payments.h5.model.PrepayRequest prepayRequest =
                 new com.wechat.pay.java.service.payments.h5.model.PrepayRequest();
 
@@ -132,7 +131,7 @@ public class WeChatPayRequestFactory {
     /**
      * 设置公共参数
      */
-    private void setCommonParams(Object prepayRequest, PaymentRequestPayToTPPDTO request, WeChatPayConfig config) {
+    private void setCommonParams(Object prepayRequest, PaymentRequestPayToTPPDTO request, PayConfigWechat config) {
         try {
             // 使用反射设置公共参数
             Class<?> requestClass = prepayRequest.getClass();

@@ -4,27 +4,39 @@ import cn.hutool.core.date.DateUtil;
 import com.aioveu.common.core.enums.pay.PaymentChannelEnum;
 import com.aioveu.common.core.enums.pay.PaymentMethodEnum;
 import com.aioveu.common.core.enums.pay.PaymentStatusEnum;
+import com.aioveu.common.core.enums.pay.RefundStatusEnum;
+import com.aioveu.common.core.tenant.TenantContextHolder;
+import com.aioveu.common.web.exception.BizException;
 import com.aioveu.pay.aioveu01.service.WechatPay.config.WeChatPayConfig;
 import com.aioveu.pay.aioveu01.service.WechatPay.requestFactory.WeChatPayRequestFactory;
 import com.aioveu.pay.aioveu01.service.WechatPay.service.WeChatPayService;
-import com.aioveu.common.core.enums.pay.RefundStatusEnum;
 import com.aioveu.pay.aioveu01.service.WechatPay.utils.weChatPay.aioveuWeChatPayGeneratePayParamsUtil;
+import com.aioveu.pay.aioveu01.service.WechatPay.utils.weChatPay.aioveuWeChatPayGetServiceUtil;
+import com.aioveu.pay.aioveu03PayConfigWechat.model.entity.PayConfigWechat;
+import com.aioveu.pay.model.aioveuPayQueryResultAdapter.WechatPayQueryResult;
+import com.aioveu.pay.model.aioveuPayment.PaymentParamsVO;
+import com.aioveu.pay.model.aioveuPayment.RefundRequestDTO;
+import com.aioveu.pay.model.aioveuPayment.request.PaymentRequestPayToTPPDTO;
+import com.wechat.pay.java.service.payments.app.AppService;  // - 普通商户支付
+import com.wechat.pay.java.service.payments.h5.H5Service;   // - 普通商户支付
+import com.wechat.pay.java.service.payments.jsapi.JsapiService;  //- 普通商户支付
+import com.wechat.pay.java.service.refund.RefundService;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Map;
+
+import static com.aioveu.pay.utils.LocalDateTimeUtil.parseWechatTime;
 
 //在同一个类中，当不同支付方式的实体类名相同但包路径不同时，确实会产生冲突。
 //注意：Java本身不支持import as语法，这是Python的语法。Java中需要使用方案1或方案3。
 //方案4：使用工厂模式（最推荐）
-
 //-------------------------------------------------------
 //如果您确实是普通商户（非服务商）
-import com.aioveu.pay.aioveu01.service.WechatPay.utils.weChatPay.aioveuWeChatPayGetServiceUtil;
-import com.aioveu.pay.model.aioveuPayment.PaymentParamsVO;
-import com.aioveu.pay.model.aioveuPayment.RefundRequestDTO;
-import com.aioveu.pay.model.aioveuPayQueryResultAdapter.WechatPayQueryResult;
-import com.aioveu.pay.model.aioveuPayment.request.PaymentRequestPayToTPPDTO;
-import com.wechat.pay.java.service.payments.jsapi.JsapiService;  //- 普通商户支付
-import com.wechat.pay.java.service.payments.app.AppService;  // - 普通商户支付
-import com.wechat.pay.java.service.payments.h5.H5Service;   // - 普通商户支付
-
 //如果您确实是普通商户（非服务商）
 //import com.wechat.pay.java.service.partnerpayments.jsapi.JsapiService;   // - 服务商模式支付
 //import com.wechat.pay.java.service.partnerpayments.jsapi.model.PrepayRequest;  // - 服务商模式支付
@@ -32,18 +44,7 @@ import com.wechat.pay.java.service.payments.h5.H5Service;   // - 普通商户支
 //import com.wechat.pay.java.service.partnerpayments.app.AppService;  // - 服务商模式支付
 //import com.wechat.pay.java.service.partnerpayments.h5.H5Service;   // - 服务商模式支付
 //-------------------------------------------------------
-import com.wechat.pay.java.service.refund.RefundService;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 //import com.wechat.pay.java.service.payments.nativepay.NativeService;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.Map;
-
-import static com.aioveu.pay.utils.LocalDateTimeUtil.parseWechatTime;
 
 /**
  * @ClassName: WechatPayServiceImpl
@@ -81,7 +82,7 @@ public class WeChatPayServiceImpl implements WeChatPayService {
 
 
     //无缝切换：从配置文件切换到数据库，对调用方透明
-    private final WeChatPayConfig wechatPayConfig;
+    private final WeChatPayConfig weChatPayConfig;
 
 
 
@@ -110,13 +111,14 @@ public class WeChatPayServiceImpl implements WeChatPayService {
 
 
     @Autowired
-    public WeChatPayServiceImpl(WeChatPayConfig wechatPayConfig,
+    public WeChatPayServiceImpl(WeChatPayConfig weChatPayConfig,
                                 WeChatPayRequestFactory requestFactory
                                 //移除构造函数注入，改为自己初始化
     ) {
-        this.wechatPayConfig = wechatPayConfig;
+        this.weChatPayConfig = weChatPayConfig;
         this.requestFactory = requestFactory;
-        log.info("【微信支付】服务初始化完成，商户号: {}", wechatPayConfig.getMchId());
+        //启动时没租户上下文，getMchId() 读 currentConfig 可能为 null。改成不打印或打印缓存条数
+        log.info("【微信支付】服务初始化完成");
         // 1. 直接从配置创建SDK配置
         // ❌ 问题1：这里直接创建sdkConfig，但wechatPayConfig.toSdkConfig()可能抛异常
         // ❌ 问题2：构造函数不应该做复杂的初始化
@@ -131,7 +133,7 @@ public class WeChatPayServiceImpl implements WeChatPayService {
      */
     @Override
     public boolean isConfigured(Long tenantId) {
-        return wechatPayConfig.exists(tenantId);
+        return weChatPayConfig.exists(tenantId);
     }
 
     /**
@@ -139,7 +141,7 @@ public class WeChatPayServiceImpl implements WeChatPayService {
      */
     @Override
     public boolean isConfigured(Long tenantId, String appId) {
-        return wechatPayConfig.exists(tenantId,appId);
+        return weChatPayConfig.exists(tenantId,appId);
     }
 
 
@@ -148,33 +150,39 @@ public class WeChatPayServiceImpl implements WeChatPayService {
      */
     @Override
     public PaymentParamsVO jsapiPay(PaymentRequestPayToTPPDTO request) {
-        try {
 
+        Long tenantId = TenantContextHolder.getTenantId();
+        try {
             // 参数校验
             validateJsapiRequest(request);
 
+            // ✅ 新增：按当前租户拿配置
+            PayConfigWechat tenantConfig = weChatPayConfig.getConfigByTenantId(tenantId);
+
+            // DEBUG：细节信息，生产不开
+            log.debug("【微信支付-JSAPI】使用租户配置tenantId={}, appId={}, payOrderNo={}, amount={}",
+                    tenantId, tenantConfig.getAppId(), request.getPayOrderNo(), request.getPaymentAmount());
+
             // 1. 创建JSAPI服务
             JsapiService jsapiService = aioveuWeChatPayGetServiceUtil.getJsapiService();
+            // 使用工厂创建请求 // ❌ 传的是全局config
+//            com.wechat.pay.java.service.payments.jsapi.model.PrepayRequest prepayRequest =
+//                    requestFactory.createJsapiRequest(request, wechatPayConfig);
 
-            log.info("【微信支付-JSAPI支付（小程序/公众号）】创建JSAPI服务:{}",jsapiService);
-
-            log.info("【微信支付-JSAPI】开始支付，支付订单号PayOrderNo: {}, 金额PaymentAmount: {}",
-                    request.getPayOrderNo(), request.getPaymentAmount());
-
-            // 使用工厂创建请求
+            // ✅ 把 tenantConfig 传进去（需要改工厂方法签名，见下方）
             com.wechat.pay.java.service.payments.jsapi.model.PrepayRequest prepayRequest =
-                    requestFactory.createJsapiRequest(request, wechatPayConfig);
+                    requestFactory.createJsapiRequest(request, tenantConfig);
             log.info("【微信支付-JSAPI支付（小程序/公众号）】使用工厂创建请求prepayRequest:{}",prepayRequest);
 
 
             // 调用支付接口
             com.wechat.pay.java.service.payments.jsapi.model.PrepayResponse response =
                     jsapiService.prepay(prepayRequest);
-            log.info("【微信支付-JSAPI支付（小程序/公众号）】调用支付接口response,预支付成功，prepayId: {}",response.getPrepayId());
+            log.info("【微信支付-JSAPI支付（小程序/公众号）】调用支付接口response,预支付成功，payOrderNo:{},prepayId: {}",
+                    request.getPayOrderNo(),response.getPrepayId());
 
             // 生成支付参数
             Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams(response.getPrepayId());
-            log.info("【微信支付-JSAPI支付（小程序/公众号）】生成支付参数");
 
             // 4. 构建返回结果
 
@@ -192,9 +200,15 @@ public class WeChatPayServiceImpl implements WeChatPayService {
 //                    .paymentParams(JSON.toJSONString(payParams))
                     .payParams(payParams)
                     .build();
+        } catch (BizException e) {
+            log.warn("【JSAPI支付】业务异常 payOrderNo={}, msg={}",
+                    request.getPayOrderNo(), e.getMessage());
+            throw e;
         } catch (Exception e) {
-            log.error("JSAPI支付失败, 支付订单号: {}", request.getPayOrderNo(), e);
-            throw new RuntimeException("JSAPI支付失败", e);
+            // ✅ 只打一行简洁ERROR，堆栈交给全局异常处理器统一打
+            log.error("【JSAPI支付】失败 tenantId={}, payOrderNo={}, err={}",
+                    tenantId, request.getPayOrderNo(), e.getMessage());
+            throw new RuntimeException("JSAPI支付失败: " + e.getMessage(), e);
         }
     }
 
@@ -251,32 +265,33 @@ public class WeChatPayServiceImpl implements WeChatPayService {
      */
     @Override
     public PaymentParamsVO appPay(PaymentRequestPayToTPPDTO request) {
+        Long tenantId = TenantContextHolder.getTenantId();
         try {
 
             // 参数校验
             validateAppRequest(request);
+            // ✅ 补：按租户拿配置
+            PayConfigWechat tenantConfig = weChatPayConfig.getConfigByTenantId(tenantId);
+            log.info("【微信支付-APP】使用租户配置: tenantId={}, appId={}, mchId={}, payOrderNo={}, amount={}",
+                    tenantId, tenantConfig.getAppId(), tenantConfig.getMchId(),
+                    request.getPayOrderNo(), request.getPaymentAmount());
 
             // 1. 创建App服务
             AppService appService = aioveuWeChatPayGetServiceUtil.getAppService();
 
-            log.info("【微信支付-App支付）】创建App服务:{}",appService);
-            log.info("【微信支付-APP】开始支付，支付订单号: {}, 金额: {}",
-                    request.getPayOrderNo(), request.getPaymentAmount());
-
             // 使用工厂创建请求
             com.wechat.pay.java.service.payments.app.model.PrepayRequest prepayRequest =
-                    requestFactory.createAppRequest(request, wechatPayConfig);
-            log.info("【微信支付-App支付】使用工厂创建请求");
+                    requestFactory.createAppRequest(request, tenantConfig);
 
             // 调用支付接口
             com.wechat.pay.java.service.payments.app.model.PrepayResponse response =
                     appService.prepay(prepayRequest);
-            log.info("【微信支付-App支付】调用支付接口,预支付成功，prepayId: {}", response.getPrepayId());
+            log.info("【微信支付-App支付】调用支付接口,预支付成功，payOrderNo: {}，prepayId: {}",
+                    request.getPayOrderNo(),
+                    response.getPrepayId());
 
             // 生成支付参数
             Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateAppPayParams(response.getPrepayId());
-            log.info("【微信支付-App支付】生成支付参数");
-
 
             return PaymentParamsVO.builder()
 //                    .paymentNo(request.getPayOrderNo())
@@ -293,9 +308,15 @@ public class WeChatPayServiceImpl implements WeChatPayService {
 //                    .expireTime(System.currentTimeMillis() + 30 * 60 * 1000) // 30分钟
                     .build();
             //简单就是美，特别是业务逻辑代码。等真的出现大量重复时，再考虑提取公共方法。现在这样写最清晰、最易维护。
-        } catch (Exception e) {
-            log.error("App支付失败, 订单号: {}", request.getPayOrderNo(), e);
-            throw new RuntimeException("App支付失败", e);
+        } catch (BizException e) {
+            log.warn("【APP支付】业务异常 payOrderNo订单号: {}, msg={}", request.getPayOrderNo(),
+                    e.getMessage());
+            throw e;
+        }catch (Exception e) {
+            // ✅ 只打一行简洁ERROR，堆栈交给全局异常处理器统一打
+            log.error("【APP支付】失败 tenantId={}, payOrderNo={}, err={}",
+                    tenantId, request.getPayOrderNo(), e.getMessage());
+            throw new RuntimeException("APP支付失败: " + e.getMessage(), e);
         }
     }
 
@@ -320,22 +341,26 @@ public class WeChatPayServiceImpl implements WeChatPayService {
      */
     @Override
     public PaymentParamsVO h5Pay(PaymentRequestPayToTPPDTO request) {
+
+        Long tenantId = TenantContextHolder.getTenantId();
         try {
 
             // 参数校验
             validateH5Request(request);
 
+            // ✅ 补：按租户拿配置
+            PayConfigWechat tenantConfig = weChatPayConfig.getConfigByTenantId(tenantId);
+            log.info("【微信支付-H5】使用租户配置: tenantId={}, appId={}, mchId={},, payOrderNo:{}, amount:{}",
+                    tenantId, tenantConfig.getAppId(), tenantConfig.getMchId(),
+                    request.getPayOrderNo(), request.getPaymentAmount());
+
             // 1. 创建H5服务
             H5Service h5Service = aioveuWeChatPayGetServiceUtil.getH5Service();
 
-            log.info("【微信支付-H5支付）】创建H5服务:{}",h5Service);
-            log.info("【微信支付-H5】开始支付，支付订单号: {}, 金额: {}",
-                    request.getPayOrderNo(), request.getPaymentAmount());
 
             // 使用工厂创建请求
             com.wechat.pay.java.service.payments.h5.model.PrepayRequest prepayRequest =
-                    requestFactory.createH5Request(request, wechatPayConfig);
-            log.info("【微信支付-H5支付】使用工厂创建请求");
+                    requestFactory.createH5Request(request, tenantConfig);
 
             // 调用支付接口
             com.wechat.pay.java.service.payments.h5.model.PrepayResponse response =
@@ -361,9 +386,15 @@ public class WeChatPayServiceImpl implements WeChatPayService {
                     .build();
 
 
+        } catch (BizException e) {
+            log.warn("【H5支付】业务异常 payOrderNo={}, msg={}",
+                    request.getPayOrderNo(), e.getMessage());
+            throw e;
         } catch (Exception e) {
-            log.error("H5支付失败, 支付订单号: {}", request.getPayOrderNo(), e);
-            throw new RuntimeException("H5支付失败", e);
+            // ✅ 只打一行简洁ERROR，堆栈交给全局异常处理器统一打
+            log.error("【H5支付】失败 tenantId={}, payOrderNo={}, err={}",
+                    tenantId, request.getPayOrderNo(), e.getMessage());
+            throw new RuntimeException("H5支付失败: " + e.getMessage(), e);
         }
     }
 
@@ -401,7 +432,10 @@ public class WeChatPayServiceImpl implements WeChatPayService {
                     new com.wechat.pay.java.service.payments.jsapi.model.QueryOrderByOutTradeNoRequest();
 
             queryRequest.setOutTradeNo(paymentNo);
-            queryRequest.setMchid(wechatPayConfig.getMchId());
+
+            Long tenantId = TenantContextHolder.getTenantId();
+            PayConfigWechat currentConfig = weChatPayConfig.getConfigByTenantId(tenantId);
+            queryRequest.setMchid(currentConfig.getMchId());
 
             // 2. 创建JSAPI服务
             JsapiService jsapiService = aioveuWeChatPayGetServiceUtil.getJsapiService();
@@ -433,7 +467,7 @@ public class WeChatPayServiceImpl implements WeChatPayService {
 
             com.wechat.pay.java.service.payments.jsapi.model.CloseOrderRequest closeRequest =
                     new com.wechat.pay.java.service.payments.jsapi.model.CloseOrderRequest();
-            closeRequest.setMchid(wechatPayConfig.getMchId());
+            closeRequest.setMchid(weChatPayConfig.getMchId());
             closeRequest.setOutTradeNo(paymentNo);
 
             // 2. 创建JSAPI服务
@@ -520,7 +554,7 @@ public class WeChatPayServiceImpl implements WeChatPayService {
         refundRequest.setOutTradeNo(request.getPaymentNo());
         refundRequest.setOutRefundNo(request.getRefundNo());
         refundRequest.setReason(request.getRefundReason());
-        refundRequest.setNotifyUrl(wechatPayConfig.getRefundNotifyUrl());
+        refundRequest.setNotifyUrl(weChatPayConfig.getRefundNotifyUrl());
 
         return refundRequest;
     }
