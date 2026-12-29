@@ -390,6 +390,58 @@ public class WeChatPayConfig {
     /**
      * 转换为微信支付SDK需要的Config
      */
+    public com.wechat.pay.java.core.Config toSdkConfigWithTenantId(Long tenantId) {
+
+        if (tenantId == null) {
+            throw new BizException("租户上下文为空");
+        }
+        // 用传入的tenantId
+        PayConfigWechat currentConfig = getConfigByTenantId(tenantId);
+
+        try {
+            if (currentConfig == null) {
+                throw new RuntimeException("【WeChatPayConfig】微信支付配置未初始化");
+            }
+
+            log.debug("【WeChatPayConfig】currentConfig创建SDK配置，currentConfig商户号: {}, currentConfig应用ID: {}",
+                    currentConfig.getMchId(), currentConfig.getAppId());
+
+            // 验证必要参数 ✅ 校验用 currentConfig
+            if (StringUtils.isEmpty(currentConfig.getMchSerialNo())) {
+                throw new IllegalArgumentException("【WeChatPayConfig】商户证书序列号(mch-serial-no)不能为空");
+            }
+
+            String privateKey = currentConfig.getPrivateKey();
+            if (StringUtils.isBlank(privateKey)) {
+                throw new IllegalArgumentException("【WeChatPayConfig】商户私钥不能为空");
+            }
+
+            log.debug("【WeChatPayConfig】私钥内容（前100字符）: {}",
+                    privateKey.substring(0, Math.min(100, privateKey.length())));
+
+            // 验证私钥格式
+            validatePrivateKey(privateKey);
+
+            // 创建配置
+            // ✅ build 全部用 currentConfig，不要用 getMchId()/getPrivateKey() 这些成员getter
+            return new com.wechat.pay.java.core.RSAPublicKeyConfig.Builder()
+                    .merchantId(currentConfig.getMchId())     // 商户号
+                    .privateKey(currentConfig.getPrivateKey())   // 商户私钥
+                    .publicKeyId(currentConfig.getWechatpayPublicKeyId())         // 公钥ID
+                    .publicKey(currentConfig.getWechatpayPublicKey())    // 公钥
+                    .merchantSerialNumber(currentConfig.getMchSerialNo())  // 商户证书序列号
+                    .apiV3Key(currentConfig.getApiV3Key())   // apiV3Key
+                    .build();
+
+        } catch (Exception e) {
+            log.error("【WeChatPayConfig】创建SDK配置失败", e);
+            throw new RuntimeException("【WeChatPayConfig】创建微信支付SDK配置失败", e);
+        }
+    }
+
+    /**
+     * 转换为微信支付SDK需要的Config
+     */
     public com.wechat.pay.java.core.Config toSdkConfigWithTenantId() {
 
 

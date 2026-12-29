@@ -50,7 +50,12 @@ public class aioveuWeChatPayGetServiceUtil {
         return sdkConfigCache.computeIfAbsent(tenantId, tid -> {
             try {
                 log.info("【微信支付】为租户[{}]创建SDK配置", tid);
-                return wechatPayConfig.toSdkConfigWithTenantId();  // toSdkConfig内部也必须用cfg(tenantId)
+                //保留无参版（兼容其它调用方），内部委托
+                // toSdkConfig内部也必须用cfg(tenantId)
+//                return wechatPayConfig.toSdkConfigWithTenantId();
+                // ✅ 用key的tid， ✅ 显式传入 tenantId，不依赖内部再读上下文
+                return wechatPayConfig.toSdkConfigWithTenantId(tid);
+
             } catch (Exception e) {
                 log.error("【微信支付】租户[{}]创建SDK配置失败", tid, e);
                 throw new RuntimeException("创建微信支付SDK配置失败", e);
