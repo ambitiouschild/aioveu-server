@@ -18,7 +18,11 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -538,6 +542,22 @@ public class CartServiceImpl implements CartService {
         return true;
     }
 
+
+    /**
+     * 支付成功后清购物车（只清本次下单的sku，且带memberId防止误删）
+     * ✅ 新增：指定memberId清车（MQ消费/支付成功场景，无JWT）
+     */
+    @Override
+    public boolean removeCartItemsBySkuIds(Long memberId, List<Long> skuIds) {
+        if (memberId == null || CollectionUtils.isEmpty(skuIds)) {
+            return true;
+        }
+        BoundHashOperations<String, String, String> ops = getCartHashOperations(memberId);
+        String[] hKeys = skuIds.stream().map(String::valueOf).toArray(String[]::new);
+        ops.delete(hKeys);
+        log.info("【清购物车】清理用户{}购物车 skuIds={}", memberId, skuIds);
+        return true;
+    }
 
 
     /**

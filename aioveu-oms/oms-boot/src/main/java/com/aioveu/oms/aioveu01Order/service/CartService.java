@@ -64,4 +64,11 @@ public interface CartService {
      */
     boolean removeCartItemsBySkuIds(List<Long> skuIds);
 
+
+    /**
+     * 支付成功后清购物车（只清本次下单的sku，且带memberId防止误删）
+     * ✅ 新增：指定memberId清车（MQ消费/支付成功场景，无JWT）
+     */
+    boolean removeCartItemsBySkuIds(Long memberId, List<Long> skuIds);
+
 }

@@ -1,11 +1,15 @@
 package com.aioveu.oms.aioveu11MqConsumer.service.impl;
 
 
+import com.aioveu.common.core.enums.oms.OrderStatusEnum;
 import com.aioveu.common.core.exception.BusinessException;
 import com.aioveu.common.rabbitmq.constant.PayCommonMqConstantWithBizName;
-import com.aioveu.common.core.enums.oms.OrderStatusEnum;
+import com.aioveu.common.rabbitmq.producer.model.payment.PaymentSuccessMessage;
 import com.aioveu.oms.aioveu01Order.model.entity.OmsOrder;
+import com.aioveu.oms.aioveu01Order.service.CartService;
 import com.aioveu.oms.aioveu01Order.service.app.OrderService;
+import com.aioveu.oms.aioveu02OrderItem.model.entity.OmsOrderItem;
+import com.aioveu.oms.aioveu02OrderItem.service.OmsOrderItemService;
 import com.aioveu.oms.aioveu04OrderLog.service.OmsOrderLogService;
 import com.aioveu.oms.aioveu05OrderPay.mapper.OmsOrderPayMapper;
 import com.aioveu.oms.aioveu08MqConsumeRecord.enums.ConsumeStatusEnum;
@@ -13,16 +17,19 @@ import com.aioveu.oms.aioveu08MqConsumeRecord.service.MqConsumeRecordService;
 import com.aioveu.oms.aioveu11MqConsumer.model.vo.OrderPaySuccessDTO;
 import com.aioveu.oms.aioveu11MqConsumer.service.MqConsumerService;
 import com.aioveu.oms.aioveu11MqConsumer.utils.MqConsumerUtils;
-//import com.aioveu.pay.model.PaymentSuccessMessage;
-
-import com.aioveu.common.rabbitmq.producer.model.payment.PaymentSuccessMessage;
-
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+//import com.aioveu.pay.model.PaymentSuccessMessage;
 
 /**
  * @ClassName: MqConsumerServiceImpl
@@ -43,6 +50,9 @@ public class MqConsumerServiceImpl implements MqConsumerService {
     private final OrderService orderService;
     private final OmsOrderLogService omsOrderLogService;
     private final ObjectMapper objectMapper;
+
+    private final OmsOrderItemService orderItemService;  // 查订单项
+    private final CartService cartService;               // 清购物车
 
     private final OmsOrderPayMapper omsOrderPayMapper;
 
@@ -281,6 +291,10 @@ public class MqConsumerServiceImpl implements MqConsumerService {
             // 1. 发送支付成功通知
             sendPaymentSuccessNotify(order, message);
 
+            // ✅ 清购物车（支付成功才清）
+            // ✅ 支付成功才清购物车
+            clearCartAfterPaid(order);
+
             // 2. 扣减库存（如果下单时没扣）
             // inventoryService.deductStock(order.getId());
 
@@ -314,6 +328,44 @@ public class MqConsumerServiceImpl implements MqConsumerService {
         }
     }
 
+
+    /**
+     * 支付成功后清购物车
+     * skuIds 从订单项表查（不依赖 submitForm，不依赖JWT）
+     */
+    private void clearCartAfterPaid(OmsOrder order) {
+        try {
+            Long memberId = order.getMemberId();
+            if (memberId == null) {
+                log.warn("【清购物车】订单无memberId，跳过 orderSn={}", order.getOrderSn());
+                return;
+            }
+
+            // ✅ 关键：按 orderId 查订单项，拿 skuIds（不用 submitForm）
+            List<OmsOrderItem> items = orderItemService.list(
+                    new LambdaQueryWrapper<OmsOrderItem>()
+                            .eq(OmsOrderItem::getOrderId, order.getId())
+                            .select(OmsOrderItem::getSkuId));
+
+            if (CollectionUtils.isEmpty(items)) {
+                log.info("【清购物车】订单无商品项，跳过 orderSn={}", order.getOrderSn());
+                return;
+            }
+
+            List<Long> skuIds = items.stream()
+                    .map(OmsOrderItem::getSkuId)
+                    .collect(Collectors.toList());
+
+            // ✅ 带 memberId 清（用你之前加的重载，或新建一个）
+            cartService.removeCartItemsBySkuIds(memberId, skuIds);
+
+            log.info("【清购物车】支付成功清车完成 orderSn={}, memberId={}, skuIds={}",
+                    order.getOrderSn(), memberId, skuIds);
+        } catch (Exception e) {
+            log.error("【清购物车】支付成功清车失败 orderSn={}", order.getOrderSn(), e);
+            // 不抛，避免MQ重试/回滚订单（购物车最终一致即可）
+        }
+    }
     /**
      * 发送支付成功通知
      */
