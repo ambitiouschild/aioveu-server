@@ -387,6 +387,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-gateway   # ← 告诉 logback
+#      - logging.file.path=/data/logs/aioveu-tenant-gateway   # ← 兼容base的环境变量，告诉 logback
       - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
     ports:
       - 6799:6699

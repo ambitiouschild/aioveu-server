@@ -2,7 +2,8 @@
 <included>
     <!-- ⚠️ 顺序：先 APP_NAME，再 LOG_PATH（否则 ${APP_NAME} 解析为空） -->
     <property name="APP_NAME" value="${APP_NAME:-aioveu-app}"/>
-    <property name="LOG_PATH" value="${logging.file.path:-./logs/${APP_NAME}}"/>
+    <property name="LOG_PATH"
+              value="${LOG_PATH:-${LOGGING_FILE_PATH:-${logging.file.path:-./logs/${APP_NAME}}}}"/>
 
     <!-- 控制台 -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
