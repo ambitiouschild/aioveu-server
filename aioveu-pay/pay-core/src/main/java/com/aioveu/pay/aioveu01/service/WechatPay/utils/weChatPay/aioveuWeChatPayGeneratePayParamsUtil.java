@@ -2,7 +2,10 @@ package com.aioveu.pay.aioveu01.service.WechatPay.utils.weChatPay;
 
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
+import com.aioveu.common.web.exception.BizException;
 import com.aioveu.pay.aioveu01.service.WechatPay.config.WeChatPayConfig;
+import com.aioveu.pay.aioveu01.service.WechatPay.service.PayConfigCacheService;
+import com.aioveu.pay.aioveu03PayConfigWechat.model.entity.PayConfigWechat;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +24,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static com.alipay.api.AlipayConstants.SIGN_TYPE_RSA;
 
@@ -83,9 +87,17 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
     @Autowired
     private Environment environment;
 
-    // 缓存私钥
-    private volatile PrivateKey privateKey;
+    private static final long TTL_MS = 60 * 60 * 1000;
+    // ✅ 只保留按租户缓存，删掉单例 privateKey
+    private final Map<String, CachedKey> privateKeyCache = new ConcurrentHashMap<>();
+    private final Map<String, Object> keyLocks = new ConcurrentHashMap<>();
+    private static class CachedKey {
+        final PrivateKey key; final long expireAt;
+        CachedKey(PrivateKey k, long e) { key = k; expireAt = e; }
+    }
 
+    @Autowired
+    private PayConfigCacheService payConfigCacheService;
 
     // Mock配置（硬编码，简单）
     private static final String MOCK_PRIVATE_KEY = "MIIEvQ..."; // 测试私钥
@@ -94,12 +106,12 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
     /**
      * 生成签名 （统一入口）
      */
-    public String sign(String message) throws Exception {
+    public String sign(String message, Long tenantId) throws Exception {
         // 1. Mock环境判断
-//        if (isMockEnvironment()) {
-//            log.info("【Mock】生成模拟签名");
-//            return generateMockSign(message);
-//        }
+        if (isMockEnvironment()) {
+            log.info("【Mock】生成模拟签名");
+            return generateMockSign(message);
+        }
 //
 //        // 2. 开发环境判断
 //        if (isDevEnvironment() && !hasRealPrivateKey()) {
@@ -109,7 +121,7 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
 
         // 3. 生产环境
         log.debug("【生产环境】生成真实签名");
-        return generateRealSign(message);
+        return generateRealSign(message,tenantId);
     }
 
     /**
@@ -184,8 +196,8 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
     /**
      * 生成真实签名
      */
-    private String generateRealSign(String message) throws Exception {
-        PrivateKey privateKey = getPrivateKey();
+    private String generateRealSign(String message, Long tenantId) throws Exception {
+        PrivateKey privateKey = getPrivateKeyByTenant(tenantId);
         Signature signature = Signature.getInstance("SHA256withRSA");
         signature.initSign(privateKey);
         signature.update(message.getBytes(StandardCharsets.UTF_8));
@@ -205,51 +217,57 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
 
     /**
      * 生成JSAPI支付参数  业务逻辑不同 签名内容不同， 参数命名不同（camelCase vs lowercase）， 返回字段不同
+     * 改方法签名：多传一个 appId
      */
-    public Map<String, Object> generateJsapiPayParams(String prepayId) throws Exception {
+    public Map<String, Object> generateJsapiPayParams(String prepayId, String appId, Long tenantId) throws Exception {
         long timestamp = System.currentTimeMillis() / 1000;
         String nonceStr = IdUtil.fastSimpleUUID().substring(0, 32);
+        //1.第1个参数被使用
         String packageStr = "prepay_id=" + prepayId;
 
         String signStr = String.format("%s\n%d\n%s\n%s\n",
-                weChatPayConfig.getAppId(),
+                appId,
                 timestamp,
                 nonceStr,
                 packageStr
         );
 
-        String sign = sign(signStr);
+        //3.第三个参数被使用，需要根据tenantId获取对应微信支付配置里的私钥签名
+        String sign = sign(signStr, tenantId); // ← 按租户私钥签名
 
         Map<String, Object> params = new HashMap<>();
-        params.put("appId", weChatPayConfig.getAppId());
+        //2.第二个参数被使用，需要根据入参appId，来自根据tenantId获取对应微信支付配置里的appId,
+        params.put("appId", appId);
         params.put("timeStamp", String.valueOf(timestamp));
         params.put("nonceStr", nonceStr);
         params.put("package", packageStr);
         params.put("signType", "RSA");
+        //需要根据入参tenantId获取对应微信支付配置里的私钥签名
         params.put("paySign", sign);
-
+        log.info("【paySign】appId={}, signStr={}", appId, signStr.replace("\n","\\n"));
         return params;
     }
 
     /**
      * 模拟支付生成JSAPI支付参数
      */
-    public Map<String, Object> generateJsapiPayParams() throws Exception {
+    public Map<String, Object> generateMockPayParams(String prepayId, String appId, Long tenantId) throws Exception {
         long timestamp = System.currentTimeMillis() / 1000;
         String nonceStr = IdUtil.fastSimpleUUID().substring(0, 32);
-        String packageStr = "prepay_id=" + "模拟的123456";
+//        String packageStr = "prepay_id=" + "模拟的123456";
+        String packageStr = "prepay_id=" + prepayId;
 
         String signStr = String.format("%s\n%d\n%s\n%s\n",
-                123456,
+                appId,
                 timestamp,
                 nonceStr,
                 packageStr
         );
 
-        String sign = sign(signStr);
+        String sign = sign(signStr, tenantId); // ← 按租户私钥签名 String sign = sign(signStr);
 
         Map<String, Object> params = new HashMap<>();
-        params.put("appId", weChatPayConfig.getAppId());
+        params.put("appId", appId);
         params.put("timeStamp", String.valueOf(timestamp));
         params.put("nonceStr", nonceStr);
         params.put("package", packageStr);
@@ -263,22 +281,25 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
     /**
      * 生成App支付参数
      */
-    public Map<String, Object> generateAppPayParams(String prepayId) throws Exception {
+    public Map<String, Object> generateAppPayParams(String prepayId, String appId, Long tenantId) throws Exception {
         long timestamp = System.currentTimeMillis() / 1000;
         String nonceStr = IdUtil.fastSimpleUUID().substring(0, 32);
 
+        // 按租户查配置（不依赖单例 weChatPayConfig）
+        PayConfigWechat tenantConfig = getConfigByTenantId(tenantId);
+
         String signStr = String.format("%s\n%d\n%s\n%s\n",
-                weChatPayConfig.getAppId(),
+                appId,
                 timestamp,
                 nonceStr,
                 prepayId
         );
 
-        String sign = sign(signStr);
+        String sign = sign(signStr, tenantId); // ← 按租户私钥签名
 
         Map<String, Object> params = new HashMap<>();
-        params.put("appid", weChatPayConfig.getAppId());
-        params.put("partnerid", weChatPayConfig.getMchId());
+        params.put("appid", appId);
+        params.put("npartnerid", tenantConfig.getMchId()); // 从 tenantConfig.getMchId() 取
         params.put("prepayid", prepayId);
         params.put("package", "Sign=WXPay");
         params.put("noncestr", nonceStr);
@@ -291,16 +312,36 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
     /**
      * 获取私钥（单例+懒加载）
      */
-    private PrivateKey getPrivateKey() throws Exception {
-        if (privateKey == null) {
-            synchronized (this) {
-                if (privateKey == null) {
-                    privateKey = loadPrivateKey();
-                }
-            }
+    private PrivateKey getPrivateKeyByTenant(Long tenantId) throws Exception {
+        if (tenantId == null) {
+            throw new BizException("tenantId 不能为空");
         }
-        return privateKey;
+
+        String key = String.valueOf(tenantId);
+        long now = System.currentTimeMillis();
+        CachedKey cachedKey = privateKeyCache.get(key);
+
+
+        if (cachedKey != null && cachedKey.expireAt > now) {
+            return cachedKey.key;
+        }
+        // 防同租户并发重复加载（不同租户互不阻塞）
+        // ✅ 每租户一把锁，不同租户互不阻塞（用 intern 保证同 key 同锁对象）
+        Object lock = keyLocks.computeIfAbsent(key, k -> new Object());
+        synchronized (lock) {
+            cachedKey = privateKeyCache.get(key);
+            if (cachedKey != null && cachedKey.expireAt > System.currentTimeMillis()) {
+                return cachedKey.key;   // ✅ 同上
+            }
+            PrivateKey pk = loadPrivateKeyByTenant(tenantId);
+            privateKeyCache.put(key, new CachedKey(pk, System.currentTimeMillis() + TTL_MS));
+            return pk;
+        }
     }
+
+
+
+
 
 
     /**
@@ -311,20 +352,13 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
 
  /*       java.lang.IllegalArgumentException: Illegal base64 character 2e
         2e是十六进制，对应字符 .（点号）。说明你的私钥内容中包含了非法字符。*/
-    private PrivateKey loadPrivateKey() throws Exception {
+    private PrivateKey loadPrivateKeyByTenant(Long tenantId) throws Exception {
         try {
-
-            //临时使用测试私钥
-            // 如果是开发/测试环境，使用测试私钥
-            if (isDevelopmentEnvironment()) {
-                log.warn("【微信支付】开发环境，使用测试私钥");
-                return getTestPrivateKey();
-            }
 
             log.info("【微信支付】开始加载私钥");
 
             // 1. 获取私钥内容
-            String privateKeyContent = getPrivateKeyContent();
+            String privateKeyContent = getPrivateKeyContentByTenant(tenantId);
             log.debug("原始私钥长度: {}", privateKeyContent.length());
 
             // 2. 清理私钥内容
@@ -352,10 +386,15 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
     /**
      * 获取私钥内容
      */
-    private String getPrivateKeyContent() throws Exception {
+    private String getPrivateKeyContentByTenant(Long tenantId) throws Exception {
+
+        // 按租户查配置（不依赖单例 weChatPayConfig）
+        PayConfigWechat tenantConfig = getConfigByTenantId(tenantId);
+        if (tenantConfig == null) throw new IllegalStateException("未找到租户微信支付配置: " + tenantId);
+
         // 检查是直接配置还是文件路径
-        String privateKeyContent = weChatPayConfig.getPrivateKey();
-        String privateKeyPath = weChatPayConfig.getPrivateKeyPath();
+        String privateKeyContent = tenantConfig.getPrivateKey();
+        String privateKeyPath = tenantConfig.getPrivateKeyPath();
 
         if (StringUtils.isNotBlank(privateKeyContent)) {
             log.info("从配置读取私钥");
@@ -383,6 +422,25 @@ public class aioveuWeChatPayGeneratePayParamsUtil {
         } else {
             throw new IllegalStateException("未配置私钥，请检查wechat.pay.private-key或wechat.pay.private-key-path配置");
         }
+    }
+
+
+    /**
+     * 这就是按 key 模糊匹配（前缀匹配）
+     */
+    public PayConfigWechat getConfigByTenantId(Long tenantId) {
+
+        if (tenantId == null) {
+            throw new BizException("tenantId 不能为空");
+        }
+
+        return payConfigCacheService.getByTenantId(tenantId)
+                .stream()
+//                .filter(c -> c.get() == null || c.getEnabled() == 1)
+                .findFirst()
+                .orElseThrow(() ->
+                        new BizException("租户[" + tenantId + "]未配置微信支付")
+                );
     }
 
     /**

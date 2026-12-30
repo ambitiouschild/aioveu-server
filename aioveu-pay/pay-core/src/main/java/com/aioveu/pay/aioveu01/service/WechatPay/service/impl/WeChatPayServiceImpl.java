@@ -181,8 +181,8 @@ public class WeChatPayServiceImpl implements WeChatPayService {
             log.info("【微信支付-JSAPI支付（小程序/公众号）】调用支付接口response,预支付成功，payOrderNo:{},prepayId: {}",
                     request.getPayOrderNo(),response.getPrepayId());
 
-            // 生成支付参数
-            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams(response.getPrepayId());
+            // 生成支付参数// ✅ 把同一个 appId 传进签名工具
+            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams(response.getPrepayId(),tenantConfig.getAppId(),tenantConfig.getTenantId());
 
             // 4. 构建返回结果
 
@@ -368,7 +368,7 @@ public class WeChatPayServiceImpl implements WeChatPayService {
             log.info("【微信支付-H5支付】调用支付接口,预支付成功，h5Url: {}", response.getH5Url());
 
             // 2. 生成支付参数
-            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams(response.getH5Url());
+            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams(response.getH5Url(),tenantConfig.getAppId(),tenantConfig.getTenantId());
 
 
             return PaymentParamsVO.builder()
