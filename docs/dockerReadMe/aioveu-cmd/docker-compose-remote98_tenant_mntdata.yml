@@ -9,6 +9,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     image: mysql:8.0.29
     container_name: aioveu-tenant-mysql  # 容器名称，在同一个Docker网络中，其他容器可以通过这个名称访问
 #    restart: unless-stopped # 重启策略：除非手动停止容器，否则自动重启
+    mem_limit: 3g
+    cpus: '2'          # MySQL 给 2 核，值得
     environment:
       TZ: Asia/Shanghai
       MYSQL_ROOT_PASSWORD: "775825"#设置 root 用户的密码
@@ -40,6 +42,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #    image: nacos/nacos-server:v2.2.3 # 使用 Nacos 2.2.3 镜像  #等一等不要着急，连接容器数据库需要时间，直到连接数据库完成
     container_name: aioveu-tenant-nacos-server
 #    restart: unless-stopped # 重启策略：除非手动停止容器，否则自动重启
+    mem_limit: 1g
+    cpus: '0.5'
     environment:
       # 数据库连接配置  使用内置数据库配置方式
       # ✅ 正确的方案2：使用standalone模式+嵌入式数据库
@@ -78,9 +82,9 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 
        # 添加关键环境变量
        # 解决 db.num is null # 错误：值被引号包裹，会导致值变成字符串 ""1""
-      JVM_XMS: 512m #-Xms 512m 中空格导致 JVM 无法识别 Xms2g -Xmx2g 对于开发环境过大
+      JVM_XMS: 384m #-Xms 512m 中空格导致 JVM 无法识别 Xms2g -Xmx2g 对于开发环境过大
       JVM_XMX: 512m #JVM 内存参数格式应为 -Xms2g（无空格）
-      JVM_XMN: 256m
+      JVM_XMN: 192m
 
       #由于我们使用的是docker，环境变量更方便
       #因为环境变量可能因为各种原因没有生效，直接在配置文件中设置更加可靠
@@ -154,7 +158,11 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     image: seataio/seata-server:1.7.1
     container_name: aioveu-tenant-seata-server
 #    restart: unless-stopped #  指定了容器的重启策略，除了手动停止容器，其他情况都自动重启容器
+    mem_limit: 768m
+    cpus: '0.5'
     environment:
+      JAVA_OPTS: -Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m
+      JVM_OPTS: -Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m
       # 使用宿主机网络模式
       #这是一个混合部署网络连接问题。你的Seata Server在Docker容器内，但微服务在宿主机上运行，导致网络不通。
       # 确保使用宿主机可访问的IP  当Seata注册到Nacos时，注册的IP地址决定微服务的连接方式  #强制指定注册IP
@@ -274,6 +282,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-redis
 #    restart: unless-stopped # 重启策略：除非手动停止容器，否则自动重启
     command: redis-server /etc/redis/redis.conf  --pidfile /data/redis.pid # 启动 Redis 服务并添加密码为--requirepass 775825，默认不开启 Redis AOF 方式持久化配置
+    mem_limit: 1g
+    cpus: '0.5'
     environment:
       - TZ=Asia/Shanghai
     volumes:
@@ -326,6 +336,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     image: rabbitmq:3.12-management-alpine #rabbitmq:management
     container_name: aioveu-tenant-rabbitmq
 #    restart: unless-stopped
+    mem_limit: 1g
+    cpus: '0.5'
     environment:
       - TZ=Asia/Shanghai
       - RABBITMQ_DEFAULT_USER=adminlss
@@ -380,7 +392,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #      NACOS_SERVER: nacos:8848
 #      NACOS_NAMESPACE: 80147849-cdb8-4b7d-befc-b5aefa0e9ab6
 #      NACOS_GROUP: AIOVEU_GROUP
-    mem_limit: 2g
+    mem_limit: 1g
     cpus: '1'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-gateway/logs:/data/logs/aioveu-tenant-gateway
@@ -388,7 +400,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-gateway   # ← 告诉 logback
 #      - logging.file.path=/data/logs/aioveu-tenant-gateway   # ← 兼容base的环境变量，告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
+      - JAVA_OPTS=-Xms512m -Xmx768m -XX:MaxMetaspaceSize=192m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+
     ports:
       - 6799:6699
     networks:
@@ -406,14 +419,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      dockerfile: Dockerfile
     #    ports:
     #      - 9898:9000
-    mem_limit: 2g
-    cpus: '1'
+    mem_limit: 768m
+    cpus: '0.75'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-auth/logs:/data/logs/aioveu-tenant-auth
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-auth   # ← 告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
+      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
     networks:
       - aioveu-tenant
     depends_on:
@@ -431,14 +444,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      dockerfile: Dockerfile
     #    ports:
     #      - 9999:9999
-    mem_limit: 2g
+    mem_limit: 640m
+    cpus: '0.5'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant/logs:/data/logs/aioveu-tenant
-    cpus: '1'
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant   # ← 告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
+      - JAVA_OPTS=-Xms320m -Xmx448m -XX:MaxMetaspaceSize=128m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
     networks:
       - aioveu-tenant
     depends_on:
@@ -479,14 +492,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-oms
     #    ports:
     #      - 8813:8803
-    mem_limit: 2g
-    cpus: '1'
+    mem_limit: 768m
+    cpus: '0.75'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-oms/logs:/data/logs/aioveu-tenant-oms
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-oms   # ← 告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
+      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
     networks:
       - aioveu-tenant
     depends_on:
@@ -501,14 +514,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-pms
     #    ports:
     #      - 8812:8802
-    mem_limit: 2g
+    mem_limit: 1g
     cpus: '1'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-pms/logs:/data/logs/aioveu-tenant-pms
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-pms   # ← 告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
+      - JAVA_OPTS=-Xms512m -Xmx768m -XX:MaxMetaspaceSize=192m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
     networks:
       - aioveu-tenant
     depends_on:
@@ -523,14 +536,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-sms
     #    ports:
     #      - 8814:8804
-    mem_limit: 2g
-    cpus: '1'
+    mem_limit: 512m
+    cpus: '0.5'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-sms/logs:/data/logs/aioveu-tenant-sms
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-sms   # ← 告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
+      - JAVA_OPTS=-Xms256m -Xmx384m -XX:MaxMetaspaceSize=128m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
     networks:
       - aioveu-tenant
     depends_on:
@@ -545,14 +558,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-ums
     #    ports:
     #      - 8811:8801
-    mem_limit: 2g
-    cpus: '1'
+    mem_limit: 768m
+    cpus: '0.75'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-ums/logs:/data/logs/aioveu-tenant-ums
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-ums   # ← 告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
+      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
     networks:
       - aioveu-tenant
     depends_on:
@@ -567,14 +580,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-pay
     #    ports:
     #      - 8811:8801
-    mem_limit: 2g
-    cpus: '1'
+    mem_limit: 768m
+    cpus: '0.75'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-pay/logs:/data/logs/aioveu-tenant-pay
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-pay   # ← 告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx1536m -XX:MaxMetaspaceSize=256m
+      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
     networks:
       - aioveu-tenant
     depends_on:
