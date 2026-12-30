@@ -291,7 +291,7 @@ public class WeChatPayServiceImpl implements WeChatPayService {
                     response.getPrepayId());
 
             // 生成支付参数
-            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateAppPayParams(response.getPrepayId());
+            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateAppPayParams(response.getPrepayId(),tenantConfig.getAppId(),tenantConfig.getTenantId());
 
             return PaymentParamsVO.builder()
 //                    .paymentNo(request.getPayOrderNo())
