@@ -392,15 +392,15 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
 #      NACOS_SERVER: nacos:8848
 #      NACOS_NAMESPACE: 80147849-cdb8-4b7d-befc-b5aefa0e9ab6
 #      NACOS_GROUP: AIOVEU_GROUP
-    mem_limit: 1g
-    cpus: '1'
+    mem_limit: 1536m
+    cpus: '1.5'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-gateway/logs:/data/logs/aioveu-tenant-gateway
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-gateway   # ← 告诉 logback
 #      - logging.file.path=/data/logs/aioveu-tenant-gateway   # ← 兼容base的环境变量，告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx768m -XX:MaxMetaspaceSize=192m -XX:+UseContainerSupport
+      - JAVA_OPTS=-Xms512m -Xmx896m -XX:MaxMetaspaceSize=256m -XX:MaxDirectMemorySize=128m -XX:ThreadStackSize=512 -XX:+UseContainerSupport
 
     ports:
       - 6799:6699
@@ -419,8 +419,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      dockerfile: Dockerfile
     #    ports:
     #      - 9898:9000
-    mem_limit: 1g
-    cpus: '1'
+    mem_limit: 1536m
+    cpus: '1.5'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-auth/logs:/data/logs/aioveu-tenant-auth
     environment:
@@ -444,14 +444,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      dockerfile: Dockerfile
     #    ports:
     #      - 9999:9999
-    mem_limit: 1g
-    cpus: '1'
+    mem_limit: 1536m
+    cpus: '1.5'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant/logs:/data/logs/aioveu-tenant
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant   # ← 告诉 logback
-      - JAVA_OPTS=-Xms320m -Xmx448m -XX:MaxMetaspaceSize=128m -XX:+UseContainerSupport
+      - JAVA_OPTS=-Xms512m -Xmx896m -XX:MaxMetaspaceSize=256m -XX:MaxDirectMemorySize=128m -XX:ThreadStackSize=512 -XX:+UseContainerSupport
     networks:
       - aioveu-tenant
     depends_on:
@@ -492,8 +492,8 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-oms
     #    ports:
     #      - 8813:8803
-    mem_limit: 1g
-    cpus: '1'
+    mem_limit: 1536m
+    cpus: '1.5'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-oms/logs:/data/logs/aioveu-tenant-oms
     environment:
