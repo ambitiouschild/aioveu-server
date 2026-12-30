@@ -266,8 +266,8 @@ public class UmsMemberServiceImpl extends ServiceImpl<UmsMemberMapper, UmsMember
         Long tenantId = TenantContextHolder.getTenantId();
 
         log.info("【Ums】注册会员入参 openId:{}, tenantId:{}", openId, tenantId);
-        // 2. 再插：设置默认头像昵称
-        memberRegisterForm.setAvatarUrl("https://cdn.aioveu.com/aioveu/aioveu-server/avatar/avatar.png");
+        // 2. 再插：设置默认头像昵称 头像由前端上传
+//        memberRegisterForm.setAvatarUrl("https://cdn.aioveu.com/aioveu/aioveu-server/avatar/avatar.png");
         memberRegisterForm.setNickName("");   // ← 关键：留空，前端 !nickName 才命中
         memberRegisterForm.setBalance(0L);
         memberRegisterForm.setStatus(1);            // ✅ 给默认状态，避免后面 NPE
