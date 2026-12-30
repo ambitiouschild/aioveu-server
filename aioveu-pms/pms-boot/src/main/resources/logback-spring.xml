@@ -2,7 +2,6 @@
 <configuration>
     <!-- ① 本服务身份（只改这两行） -->
     <property name="APP_NAME" value="aioveu-tenant-pms"/>
-    <property name="LOG_PATH" value="${logging.file.path:-./logs/${APP_NAME}}"/>
 
     <!-- ② 引入公共配置 -->
     <include resource="logback-base.xml"/>
