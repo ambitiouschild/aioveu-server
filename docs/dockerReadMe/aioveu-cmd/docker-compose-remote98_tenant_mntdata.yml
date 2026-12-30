@@ -400,7 +400,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-gateway   # ← 告诉 logback
 #      - logging.file.path=/data/logs/aioveu-tenant-gateway   # ← 兼容base的环境变量，告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx768m -XX:MaxMetaspaceSize=192m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+      - JAVA_OPTS=-Xms512m -Xmx768m -XX:MaxMetaspaceSize=192m -XX:+UseContainerSupport
 
     ports:
       - 6799:6699
@@ -419,14 +419,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      dockerfile: Dockerfile
     #    ports:
     #      - 9898:9000
-    mem_limit: 768m
-    cpus: '0.75'
+    mem_limit: 1g
+    cpus: '1'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-auth/logs:/data/logs/aioveu-tenant-auth
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-auth   # ← 告诉 logback
-      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport
     networks:
       - aioveu-tenant
     depends_on:
@@ -444,14 +444,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     #      dockerfile: Dockerfile
     #    ports:
     #      - 9999:9999
-    mem_limit: 640m
-    cpus: '0.5'
+    mem_limit: 1g
+    cpus: '1'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant/logs:/data/logs/aioveu-tenant
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant   # ← 告诉 logback
-      - JAVA_OPTS=-Xms320m -Xmx448m -XX:MaxMetaspaceSize=128m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+      - JAVA_OPTS=-Xms320m -Xmx448m -XX:MaxMetaspaceSize=128m -XX:+UseContainerSupport
     networks:
       - aioveu-tenant
     depends_on:
@@ -492,14 +492,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-oms
     #    ports:
     #      - 8813:8803
-    mem_limit: 768m
-    cpus: '0.75'
+    mem_limit: 1g
+    cpus: '1'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-oms/logs:/data/logs/aioveu-tenant-oms
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-oms   # ← 告诉 logback
-      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport
     networks:
       - aioveu-tenant
     depends_on:
@@ -521,7 +521,7 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-pms   # ← 告诉 logback
-      - JAVA_OPTS=-Xms512m -Xmx768m -XX:MaxMetaspaceSize=192m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+      - JAVA_OPTS=-Xms512m -Xmx768m -XX:MaxMetaspaceSize=192m -XX:+UseContainerSupport
     networks:
       - aioveu-tenant
     depends_on:
@@ -536,14 +536,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-sms
     #    ports:
     #      - 8814:8804
-    mem_limit: 512m
+    mem_limit: 1g
     cpus: '0.5'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-sms/logs:/data/logs/aioveu-tenant-sms
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-sms   # ← 告诉 logback
-      - JAVA_OPTS=-Xms256m -Xmx384m -XX:MaxMetaspaceSize=128m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+      - JAVA_OPTS=-Xms256m -Xmx384m -XX:MaxMetaspaceSize=128m -XX:+UseContainerSupport
     networks:
       - aioveu-tenant
     depends_on:
@@ -558,14 +558,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-ums
     #    ports:
     #      - 8811:8801
-    mem_limit: 768m
-    cpus: '0.75'
+    mem_limit: 1g
+    cpus: '1'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-ums/logs:/data/logs/aioveu-tenant-ums
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-ums   # ← 告诉 logback
-      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport
     networks:
       - aioveu-tenant
     depends_on:
@@ -580,14 +580,14 @@ services:   #/usr/sbin/mysqld: ready for connections. Version: '8.0.29'  socket:
     container_name: aioveu-tenant-pay
     #    ports:
     #      - 8811:8801
-    mem_limit: 768m
-    cpus: '0.75'
+    mem_limit: 1g
+    cpus: '1'
     volumes:
       - /mnt/data/aioveu-tenant/aioveu-tenant-pay/logs:/data/logs/aioveu-tenant-pay
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - LOGGING_FILE_PATH=/data/logs/aioveu-tenant-pay   # ← 告诉 logback
-      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport -XX:MaxRAMPercentage=70
+      - JAVA_OPTS=-Xms384m -Xmx512m -XX:MaxMetaspaceSize=160m -XX:+UseContainerSupport
     networks:
       - aioveu-tenant
     depends_on:
