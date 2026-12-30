@@ -44,6 +44,8 @@ public class MockPayConfig {
     @Data
     public static class Wechat {
         private Boolean enabled = true;
+        private String prepayId = "这是我要测试的预付ID";
+        private Long tenantId = 100l;
         private String appId = "wx1234567890abcdef";
         private String mchId = "1230000109";
         private String notifyUrl = "http://localhost:8888/api/payment/callback/wechat";

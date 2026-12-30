@@ -30,7 +30,6 @@ import java.util.Random;
 
 import static com.aioveu.pay.utils.LocalDateTimeUtil.toLocalDateTime;
 import static com.fasterxml.jackson.core.io.NumberInput.parseBigDecimal;
-import static org.bouncycastle.math.ec.rfc8032.Ed25519.sign;
 
 
 /**
@@ -86,10 +85,11 @@ public class MockPayServiceImpl implements MockPayService {
 
                 // 模拟支付结果
                 boolean success = mockPayConfig.shouldSuccess();
-
-                String prepayId = "这是我要测试的预付ID";
+                String prepayId = mockPayConfig.getWechat().getPrepayId();
+                String appId = mockPayConfig.getWechat().getAppId();
+                Long tenantId = mockPayConfig.getWechat().getTenantId();
                 // 生成支付参数
-                Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams();
+                Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams(prepayId, appId, tenantId);
 
                 // 生成支付参数
                 return PaymentParamsVO.builder()
@@ -140,9 +140,11 @@ public class MockPayServiceImpl implements MockPayService {
             // 模拟支付结果
             boolean success = mockPayConfig.shouldSuccess();
 
-            String prepayId = "111";
+            String prepayId = mockPayConfig.getWechat().getPrepayId();
+            String appId = mockPayConfig.getWechat().getAppId();
+            Long tenantId = mockPayConfig.getWechat().getTenantId();
             // 生成支付参数
-            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams();
+            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams(prepayId, appId, tenantId);
 
             // 生成支付参数
             return PaymentParamsVO.builder()
@@ -190,9 +192,11 @@ public class MockPayServiceImpl implements MockPayService {
             // 模拟支付结果
             boolean success = mockPayConfig.shouldSuccess();
 
-            String prepayId = "111";
+            String prepayId = mockPayConfig.getWechat().getPrepayId();
+            String appId = mockPayConfig.getWechat().getAppId();
+            Long tenantId = mockPayConfig.getWechat().getTenantId();
             // 生成支付参数
-            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams();
+            Map<String, Object> payParams = aioveuWeChatPayGeneratePayParamsUtil.generateJsapiPayParams(prepayId, appId, tenantId);
 
             // 生成支付参数
             return PaymentParamsVO.builder()
