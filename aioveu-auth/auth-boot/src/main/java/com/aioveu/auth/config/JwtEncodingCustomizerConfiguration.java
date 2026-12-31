@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 
 import java.util.Collection;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * @Description: TODO JWT 自定义字段配置
@@ -162,6 +163,21 @@ public class JwtEncodingCustomizerConfiguration {
         if (value instanceof Collection<?> c && c.isEmpty()) {
             return;
         }
+
+        // ✅ 数值类型统一转 String，避免 CLAIMS_METADATA 存 Long 导致刷新反序列化炸
+        if (value instanceof Long || value instanceof Integer
+                || value instanceof Short || value instanceof java.math.BigInteger) {
+            builder.claim(name, String.valueOf(value));
+            return;
+        }
+
+        if (value instanceof Collection<?> c) {
+            builder.claim(name, c.stream()
+                    .map(v -> (v instanceof Long || v instanceof Integer) ? String.valueOf(v) : v)
+                    .collect(Collectors.toList()));
+            return;
+        }
+
         builder.claim(name, value);
     }
 
