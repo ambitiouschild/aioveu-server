@@ -2,22 +2,18 @@ package com.aioveu.common.security.resource.filter;
 
 import com.aioveu.common.core.constant.JwtClaimConstants;
 import com.aioveu.common.core.tenant.TenantContextHolder;
-import com.aioveu.common.security.core.config.property.SecurityFilterOrders;
-import jakarta.servlet.*;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.Ordered;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 
 import java.io.IOException;
 
@@ -98,7 +94,7 @@ public class TenantFilter extends OncePerRequestFilter{
 
 
         String authHeader = request.getHeader("Authorization");
-        log.error("【TenantFilter】🔴 Authorization header = {}", authHeader);
+//        log.debug("【TenantFilter】🔴 Authorization header = {}", authHeader);
 
         //✅ 正确做法：TenantFilter自己读 JwtAuthenticationToken
         Authentication authentication =

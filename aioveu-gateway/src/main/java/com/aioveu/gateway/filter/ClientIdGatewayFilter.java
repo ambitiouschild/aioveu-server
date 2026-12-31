@@ -198,7 +198,7 @@ public class ClientIdGatewayFilter implements GatewayFilter, Ordered {
      *  writeWith(JSON)= “我结束了，但我把话说明白了”
      */
     private Mono<Void> unauthorized(ServerWebExchange exchange, String msg) {
-        log.error("【ClientIdGatewayFilter】UNAUTHORIZED: {}", msg);
+        log.debug("【ClientIdGatewayFilter】UNAUTHORIZED: {}", msg);
         exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
         exchange.getResponse().getHeaders().add(HttpHeaders.CONTENT_TYPE, "application/json;charset=UTF-8");
 

@@ -124,7 +124,7 @@ public class ClientIdTenantResolutionFilter extends OncePerRequestFilter impleme
 
         String uri = request.getRequestURI();
 
-        log.error("【ClientIdTenantResolutionFilter】shouldNotFilter called, URI={}", uri);
+        log.debug("【ClientIdTenantResolutionFilter】shouldNotFilter called, URI={}", uri);
 
         log.info("【ClientIdTenantResolutionFilter】🚨 RAW Authorization: {}",
                 request.getHeader("Authorization"));
@@ -196,7 +196,7 @@ public class ClientIdTenantResolutionFilter extends OncePerRequestFilter impleme
             FilterChain filterChain
     ) throws ServletException, IOException {
 
-        log.error("【ClientIdTenantResolutionFilter】ENTER doFilterInternal, URI={}", request.getRequestURI());
+        log.debug("【ClientIdTenantResolutionFilter】ENTER doFilterInternal, URI={}", request.getRequestURI());
 
         String clientId;
         String verified = request.getHeader(HEADER_CLIENT_VERIFIED);
