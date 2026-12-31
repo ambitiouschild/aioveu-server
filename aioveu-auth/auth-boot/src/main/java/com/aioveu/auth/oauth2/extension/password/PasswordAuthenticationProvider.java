@@ -323,7 +323,7 @@ public class PasswordAuthenticationProvider implements AuthenticationProvider {
                 .authorizationGrantType(AuthorizationGrantType.PASSWORD)    // 授权类型
                 .authorizedScopes(authorizedScopes)                         // 授权范围
                 .attribute(JwtClaimConstants.Tenant.ID, String.valueOf(tenantId)) // ✅ String// ✅ 关键  //如果你不需要把 tenantId 存到 oauth2_authorization表里
-                .attribute(Principal.class.getName(), usernamePasswordAuthentication); // attribute 字段  // 用户认证信息属性
+                .attribute(Principal.class.getName(), usernamePasswordAuthentication.getName()); // attribute 字段  // 用户认证信息属性
 
         // 如果生成的访问令牌包含声明信息，特殊处理
         if (generatedAccessToken instanceof ClaimAccessor) {
