@@ -195,7 +195,8 @@ public class CustomRefreshTokenAuthenticationProvider implements AuthenticationP
         //✅ 方案 2：从 JWT 里拿（资源服务器用） claims.put("tenant_id", tenantId);
         //✅ 方案 3：从 clientId 再查一次（不推荐）
         //tenantId 从 Authorization attribute 拿（核心正确）
-        Long tenantId = authorization.getAttribute(JwtClaimConstants.Tenant.ID);
+        String tenantIdStr = authorization.getAttribute(JwtClaimConstants.Tenant.ID);
+        Long tenantId = (tenantIdStr != null && !tenantIdStr.isEmpty()) ? Long.valueOf(tenantIdStr) : null;
 
         // 7. 按主体类型加载用户
         Object principal = null;

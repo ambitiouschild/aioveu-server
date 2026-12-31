@@ -285,7 +285,8 @@ public class WechatAuthenticationProvider implements AuthenticationProvider {
 
             memberDetails.setTokenVersion(tokenVersion);
 
-            log.info("【Wechat TokenVersion】用户 {} 微信登录，memberId:{}, token_version:{}", memberId, tokenVersion);
+            log.info("【Wechat TokenVersion】用户 {} 微信登录, token_version:{}",
+                    memberId, tokenVersion);
         }
 
 
