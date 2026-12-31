@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Set;
 
+@Slf4j
 @Tag(name = "App-会员管理")
 @RestController
 @RequestMapping("/aioveu/api/v8/app/ums/members")
@@ -71,6 +73,7 @@ public class MemberController {
     @Operation(summary= "获取登录会员信息")
     @GetMapping("/me")
     public Result<UmsMemberVO> getCurrMemberInfo() {
+        log.error("🚨🚨🚨 CONTROLLER ME 进来了！！！");  // ← 加这行
 //        UmsMemberVO umsMemberVO = memberService.getCurrMemberInfoByMemberId();
         UmsMemberVO umsMemberVO = memberService.getCurrMemberInfoByOpenIdAndTenantId();
         return Result.success(umsMemberVO);

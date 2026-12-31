@@ -357,52 +357,88 @@ public class OAuth2AuthorizationServerConfiguration {
 
         // 尝试从Redis中获取JWKSet(JWT密钥对，包含非对称加密的公钥和私钥) JWK 存 Redis
         // 1️先从 Redis 获取
-        String jwkSetStr = stringRedisTemplate.opsForValue()
-                .get(RedisConstants.JWK_SET_KEY);
+        String key = RedisConstants.JWK_SET_KEY;   // = "jwk_set"
+        String jwkSetStr = null;
+
+        // ① 读 Redis（带重试，抗启动时序）有明确次数，编译器和人都更好读
+        for (int i = 1; i <= 3; i++) {
+            try {
+                jwkSetStr = stringRedisTemplate.opsForValue().get(key);
+                log.error("🔑 [jwkSource] 第{}次读Redis jwk_set, 结果={}",
+                        i, jwkSetStr == null ? "NULL" : "有值(len=" + jwkSetStr.length() + ")");
+                break;   // 读到（哪怕是null）就跳出，不再重试
+            } catch (Exception e) {
+                log.error("🔑 [jwkSource] 第{}次读Redis异常: {}", i, e.getMessage());
+                jwkSetStr = null;
+                if (i == 3) break;
+                try { Thread.sleep(1000); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
 
         if (StrUtil.isNotBlank(jwkSetStr)) {
             // 如果存在，解析JWKSet并返回
             // 如果Redis中存在JWKSet，直接解析并使用
             JWKSet jwkSet = JWKSet.parse(jwkSetStr);
-            log.info("从Redis加载现有JWKSet");
+            String kid = jwkSet.getKeys().isEmpty() ? "无" : jwkSet.getKeys().get(0).getKeyID();
+            log.error("✅ [jwkSource] 使用Redis现有密钥, kid={}  ← 签名将用这把", kid);
 
-            return new ImmutableJWKSet<>(jwkSet);
-        } else {
-            // 如果Redis中不存在JWKSet，生成新的JWKSet
-            log.info("生成新的RSA密钥对并存储到Redis");
-
-            KeyPair keyPair = generateRsaKey();
-            RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
-            RSAPrivateKey privateKey = (RSAPrivateKey) keyPair.getPrivate();
-
-            // 构建RSAKey
-            // 构建RSA密钥对象
-            RSAKey rsaKey = new RSAKey.Builder(publicKey)
-                    .privateKey(privateKey)   // 设置私钥（用于签名）
-                    .keyID(UUID.randomUUID().toString())  // 设置密钥ID（唯一标识）
-                    .build();
-
-            // 构建JWKSet
-            // 创建JWKSet（包含一个或多个JWK）
-            JWKSet jwkSet = new JWKSet(rsaKey);
-
-            // 将JWKSet存储在Redis中
-            // 将JWKSet持久化到Redis，避免服务器重启后密钥丢失
-            // 3️存入 Redis（带 TTL）
-            //使用 setIfAbsent（原子化）
-         /*   适合 多实例部署，防止：
-            实例 A 生成 key
-            实例 B 覆盖 key
-            JWT 签名不一致*/
-            stringRedisTemplate.opsForValue()
-                    .setIfAbsent(
-                            RedisConstants.JWK_SET_KEY,
-                            jwkSet.toString(false),
-                            365,
-                            TimeUnit.DAYS
-                    );
             return new ImmutableJWKSet<>(jwkSet);
         }
+
+        // ③ 没读到 → 生成新的（这是废钥匙产口，重点告警）
+        log.error("⚠️ [jwkSource] Redis无密钥! 现场生成新密钥对（这就是废钥匙来源）");
+
+        KeyPair keyPair = generateRsaKey();
+        RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
+        RSAPrivateKey privateKey = (RSAPrivateKey) keyPair.getPrivate();
+
+        // 构建RSAKey
+        // 构建RSA密钥对象
+        RSAKey rsaKey = new RSAKey.Builder(publicKey)
+                .privateKey(privateKey)   // 设置私钥（用于签名）
+                .keyID(UUID.randomUUID().toString())  // 设置密钥ID（唯一标识）
+                .build();
+
+        // 构建JWKSet
+        // 创建JWKSet（包含一个或多个JWK）
+        JWKSet jwkSet = new JWKSet(rsaKey);
+        log.error("🆕 [jwkSource] 生成新密钥 kid={}", rsaKey.getKeyID());
+        // 将JWKSet存储在Redis中
+        // 将JWKSet持久化到Redis，避免服务器重启后密钥丢失
+        // 3️存入 Redis（带 TTL）
+        //使用 setIfAbsent（原子化）
+     /*   适合 多实例部署，防止：
+        实例 A 生成 key
+        实例 B 覆盖 key
+        JWT 签名不一致*/
+        Boolean ok = stringRedisTemplate.opsForValue()
+                            .setIfAbsent(
+                                    RedisConstants.JWK_SET_KEY,
+                                    jwkSet.toString(false),
+                                    365,
+                                    TimeUnit.DAYS
+                            );
+
+        log.error("📝 [jwkSource] setIfAbsent写回Redis结果={}", ok);
+
+        if (Boolean.FALSE.equals(ok)) {
+            // ④ 写不进去 = Redis其实有别人写的 → 丢弃自己造的，改用Redis那把
+            String real = stringRedisTemplate.opsForValue().get(key);
+            log.error("🔄 [jwkSource] 写入失败(Redis已有), 改用Redis那把, 丢弃自造的{}", rsaKey.getKeyID());
+            if (StrUtil.isNotBlank(real)) {
+                JWKSet realSet = JWKSet.parse(real);
+                log.error("✅ [jwkSource] 最终使用Redis密钥 kid={}",
+                        realSet.getKeys().get(0).getKeyID());
+                return new ImmutableJWKSet<>(realSet);
+            }
+            log.error("🚨 [jwkSource] 写入失败且Redis也读不到, 只能用自造的(可能分叉!)");
+        }
+
+        return new ImmutableJWKSet<>(jwkSet);
+
 
     }
 

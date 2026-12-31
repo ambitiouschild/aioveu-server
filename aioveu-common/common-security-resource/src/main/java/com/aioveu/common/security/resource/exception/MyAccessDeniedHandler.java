@@ -6,6 +6,7 @@ import com.aioveu.common.core.result.ResultCode;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
@@ -19,11 +20,17 @@ import java.io.IOException;
  * @return:
  **/
 
+@Slf4j
 @Component
 public class MyAccessDeniedHandler implements AccessDeniedHandler {
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException) throws IOException, ServletException {
+
+        // ✅ 加这三行，403 一定经过这
+        log.error("🔥🔥🔥 ACCESS_DENIED_403 uri={}", request.getRequestURI());
+        log.error("🔥🔥🔥 ACCESS_DENIED_403 msg={}", accessDeniedException.getMessage(), accessDeniedException);
+
         response.setContentType("application/json");
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         ObjectMapper mapper = new ObjectMapper();
