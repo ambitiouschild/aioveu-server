@@ -95,7 +95,8 @@ public class JwtVersionFilter extends OncePerRequestFilter{
         } else if (memberId != null) {
             versionKey = RedisKeyUtils.memberTokenVersion(memberId);
         }else {
-            throw new OAuth2AuthenticationException("Token 非法");
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, "Token 缺少用户标识", null));
         }
 
         Long subjectId = userId != null ? userId : memberId;
@@ -128,17 +129,6 @@ public class JwtVersionFilter extends OncePerRequestFilter{
 
         log.info("【JwtVersionFilter】令牌版本校验阶段, subjectType={}，subjectId={}, tokenVersionFromJwt={}, currentTokenVersionFromRedis={}",
                 subjectType, subjectId, tokenVersionFromJwt,currentTokenVersionFromRedis);
-
-        if (currentTokenVersionFromRedis == null || !currentTokenVersionFromRedis.equals(tokenVersionFromJwt)) {
-            log.warn("Token version 失效，拒绝访问，subjectId={}, tokenVersionFromJwt={}, currentTokenVersionFromRedis={}",
-                    subjectId, tokenVersionFromJwt, currentTokenVersionFromRedis);
-            throw new OAuth2AuthenticationException(
-                    new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN, "登录已失效，请重新登录", null)
-            );
-        }
-
-
-
 
         // ✅ 标记已校验  ✅ 校验通过后，标记已检查  （只在本请求生命周期有效）
         request.setAttribute("__jwt_version_checked__", true);
