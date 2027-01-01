@@ -122,16 +122,37 @@ public class TenantFilter extends OncePerRequestFilter{
             log.info("【TenantFilter】✅ JWT authenticated, uri={}, tenantId={}",
                     uri, tenantIdObj);
 
-            if (!(tenantIdObj instanceof Number)) {
-                // ❌ 这是 JWT 内容非法，不是认证问题
-                response.sendError(
-                        HttpServletResponse.SC_FORBIDDEN,
-                        "【TenantFilter】Missing or invalid tenant_id in JWT"
-                );
+            if (tenantIdObj == null) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                        "【TenantFilter】Missing tenant_id in JWT");
                 return;
             }
 
-            long tenantId = ((Number) tenantIdObj).longValue();
+
+            // ✅ 兼容 Number 和 String 两种形态
+            //资源服务器侧本来就"存 String 更安全"（刷新反序列化不炸），所以让 Filter 兼容 String，而不是退回数字
+            long tenantId;
+            try {
+                tenantId = Long.parseLong(tenantIdObj.toString());  // "5" 和 5 都能转
+            } catch (NumberFormatException e) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN,
+                        "【TenantFilter】Invalid tenant_id in JWT: " + tenantIdObj);
+                return;
+            }
+
+            //罪魁祸首
+//            if (!(tenantIdObj instanceof Number)) {
+//                // ❌ 这是 JWT 内容非法，不是认证问题
+//                response.sendError(
+//                        HttpServletResponse.SC_FORBIDDEN,
+//                        "【TenantFilter】Missing or invalid tenant_id in JWT"
+//                );
+//                return;
+//            }
+//
+//            long tenantId = ((Number) tenantIdObj).longValue();
+
+
             TenantContextHolder.setTenantId(tenantId);
             log.debug("【TenantFilter】TenantContextHolder set tenantId={}, uri={}",
                     tenantId, uri);
